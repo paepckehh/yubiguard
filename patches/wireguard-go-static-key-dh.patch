@@ -1,0 +1,98 @@
+--- a/device/device.go
++++ b/device/device.go
+@@ -51,6 +51,9 @@
+ 		sync.RWMutex
+ 		privateKey NoisePrivateKey
+ 		publicKey  NoisePublicKey
++		// externalDH, when set, performs the static key Diffie-Hellman step with a
++		// key that lives outside the process. privateKey is then not used.
++		externalDH func(NoisePublicKey) ([NoisePrivateKeySize]byte, error)
+ 	}
+ 
+ 	peers struct {
+@@ -259,6 +262,7 @@
+ 	// update key material
+ 
+ 	device.staticIdentity.privateKey = sk
++	device.staticIdentity.externalDH = nil
+ 	device.staticIdentity.publicKey = publicKey
+ 	device.cookieChecker.Init(publicKey)
+ 
+@@ -267,7 +271,7 @@
+ 	expiredPeers := make([]*Peer, 0, len(device.peers.keyMap))
+ 	for _, peer := range device.peers.keyMap {
+ 		handshake := &peer.handshake
+-		handshake.precomputedStaticStatic, _ = device.staticIdentity.privateKey.sharedSecret(handshake.remoteStatic)
++		handshake.precomputedStaticStatic, _ = device.staticSharedSecret(handshake.remoteStatic)
+ 		expiredPeers = append(expiredPeers, peer)
+ 	}
+ 
+@@ -279,6 +283,37 @@
+ 	}
+ 
+ 	return nil
++}
++
++// SetExternalStaticKey uses publicKey as the device's static public key and dh for
++// every static key Diffie-Hellman operation of the handshake. The private key
++// never enters the process. Setting a private key with SetPrivateKey or the
++// UAPI removes dh.
++func (device *Device) SetExternalStaticKey(publicKey NoisePublicKey, dh func(NoisePublicKey) ([NoisePrivateKeySize]byte, error)) {
++	device.staticIdentity.Lock()
++	defer device.staticIdentity.Unlock()
++
++	device.staticIdentity.privateKey = NoisePrivateKey{}
++	device.staticIdentity.externalDH = dh
++	device.staticIdentity.publicKey = publicKey
++	device.cookieChecker.Init(publicKey)
++
++	device.peers.Lock()
++	defer device.peers.Unlock()
++	for _, peer := range device.peers.keyMap {
++		handshake := &peer.handshake
++		handshake.mutex.Lock()
++		handshake.precomputedStaticStatic, _ = dh(handshake.remoteStatic)
++		handshake.mutex.Unlock()
++	}
++}
++
++// staticSharedSecret performs the static key Diffie-Hellman step.
++func (device *Device) staticSharedSecret(pk NoisePublicKey) ([NoisePrivateKeySize]byte, error) {
++	if device.staticIdentity.externalDH != nil {
++		return device.staticIdentity.externalDH(pk)
++	}
++	return device.staticIdentity.privateKey.sharedSecret(pk)
+ }
+ 
+ func NewDevice(tunDevice tun.Device, bind conn.Bind, logger *Logger) *Device {
+--- a/device/noise-protocol.go
++++ b/device/noise-protocol.go
+@@ -357,7 +357,7 @@
+ 	// decrypt static key
+ 	var peerPK NoisePublicKey
+ 	var key [chacha20poly1305.KeySize]byte
+-	ss, err := device.staticIdentity.privateKey.sharedSecret(msg.Ephemeral)
++	ss, err := device.staticSharedSecret(msg.Ephemeral)
+ 	if err != nil {
+ 		return nil
+ 	}
+@@ -555,7 +555,7 @@
+ 		mixKey(&chainKey, &chainKey, ss[:])
+ 		setZero(ss[:])
+ 
+-		ss, err = device.staticIdentity.privateKey.sharedSecret(msg.Ephemeral)
++		ss, err = device.staticSharedSecret(msg.Ephemeral)
+ 		if err != nil {
+ 			return false
+ 		}
+--- a/device/peer.go
++++ b/device/peer.go
+@@ -93,7 +93,7 @@
+ 	// pre-compute DH
+ 	handshake := &peer.handshake
+ 	handshake.mutex.Lock()
+-	handshake.precomputedStaticStatic, _ = device.staticIdentity.privateKey.sharedSecret(pk)
++	handshake.precomputedStaticStatic, _ = device.staticSharedSecret(pk)
+ 	handshake.remoteStatic = pk
+ 	handshake.mutex.Unlock()
+ 

@@ -1,0 +1,5 @@
+*.secrets
+*.test
+/.env.local
+/vendor/
+/yubiguard-go
