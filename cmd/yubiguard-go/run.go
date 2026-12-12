@@ -11,6 +11,7 @@ import (
 	"golang.zx2c4.com/wireguard/device"
 
 	"paepcke.de/yubiguard-go/internal/config"
+	"paepcke.de/yubiguard-go/internal/store"
 	"paepcke.de/yubiguard-go/internal/tunnel"
 	"paepcke.de/yubiguard-go/internal/version"
 	"paepcke.de/yubiguard-go/internal/yubikey"
@@ -35,8 +36,17 @@ func start(args []string) error {
 	if card.PublicKey() != cfg.CardPublicKey {
 		return errors.New("the YubiKey holds a different key than the config names, run enroll on this card or use the right config")
 	}
+	fmt.Println("Touch the YubiKey now: one touch unlocks the key for this session, no later handshake needs a touch")
+	session, seeds, err := yubikey.Unlock(card)
+	if err != nil {
+		return err
+	}
+	defer session.Close()
+	if !session.Pinned() {
+		fmt.Fprintln(os.Stderr, "warning: this system does not keep the session key in RAM, a swap file could write it to disk")
+	}
 	if needsStore(cfg) {
-		secrets, err := openStore(card, cfg.CardPublicKey, config.StoreFile(f.config))
+		secrets, err := store.Open(config.StoreFile(f.config), cfg.CardPublicKey, seeds)
 		if err != nil {
 			return err
 		}
@@ -47,7 +57,7 @@ func start(args []string) error {
 			}
 		}
 	}
-	tun, err := tunnel.New(cfg, card, f.verbose)
+	tun, err := tunnel.New(cfg, session, f.verbose)
 	if err != nil {
 		return err
 	}
@@ -55,7 +65,7 @@ func start(args []string) error {
 	if err := tun.Up(); err != nil {
 		return err
 	}
-	fmt.Println("tunnel is up, touch the YubiKey when a handshake needs it, Ctrl-C stops it")
+	fmt.Println("tunnel is up, the YubiKey is not needed until the next start, Ctrl-C stops it")
 
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)

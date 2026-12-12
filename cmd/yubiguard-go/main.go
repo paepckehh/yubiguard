@@ -14,9 +14,7 @@ import (
 
 	"golang.org/x/term"
 
-	"paepcke.de/yubiguard-go/internal/store"
 	"paepcke.de/yubiguard-go/internal/version"
-	"paepcke.de/yubiguard-go/internal/yubikey"
 )
 
 func main() {
@@ -125,14 +123,4 @@ func promptPINTwice() (string, error) {
 		return "", errors.New("the two PINs do not match")
 	}
 	return first, nil
-}
-
-// openStore opens the sealed store. It needs one card key exchange, so the
-// user has to touch the key.
-func openStore(key yubikey.Key, cardKey [32]byte, path string) (map[string][32]byte, error) {
-	seeds, err := yubikey.StoreSeeds(key)
-	if err != nil {
-		return nil, fmt.Errorf("opening the sealed store: %w", err)
-	}
-	return store.Open(path, cardKey, seeds)
 }

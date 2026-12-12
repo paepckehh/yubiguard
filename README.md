@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="assets/hero.svg" alt="yubiguard: WireGuard private key generated on a YubiKey 5 NFC, never exported, touch to connect" width="100%">
+  <img src="assets/hero.svg" alt="yubiguard: WireGuard private key derived from a YubiKey 5 NFC, never written to disk, one touch per session" width="100%">
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Go-1.27-00ADD8?style=for-the-badge&logo=go&logoColor=white" alt="Go 1.27">
   <img src="https://img.shields.io/badge/YubiKey_5_NFC-firmware_5.7%2B-4ADE80?style=for-the-badge&logo=yubico&logoColor=white" alt="YubiKey 5 NFC firmware 5.7+">
-  <img src="https://img.shields.io/badge/private_key-on__card__only-22D3EE?style=for-the-badge&logo=keybase&logoColor=white" alt="private key on card only">
+  <img src="https://img.shields.io/badge/private_key-in__memory__only-22D3EE?style=for-the-badge&logo=keybase&logoColor=white" alt="private key in memory only">
   <img src="https://img.shields.io/badge/secrets-ML--KEM--768-A78BFA?style=for-the-badge&logo=openid&logoColor=white" alt="ML-KEM-768">
   <img src="https://img.shields.io/badge/integrity-sphincs-F59E0B?style=for-the-badge&logo=sonarqube&logoColor=white" alt="sphincs integrity">
   <img src="https://img.shields.io/badge/protocol-100%25_standard_WireGuard-B91C1C?style=for-the-badge&logo=wireguard&logoColor=white" alt="100% standard WireGuard">
 </p>
 
 <h1 align="center">yubiguard-go</h1>
-<p align="center"><strong>Your WireGuard private key never existed on your computer.</strong><br>
-Generated on the YubiKey. Kept on the YubiKey. Used on the YubiKey. One touch to connect.</p>
+<p align="center"><strong>Your WireGuard private key is never written to disk.</strong><br>
+Derived from a key on the YubiKey. Unlocked with one touch. Kept in memory only.</p>
 
 <p align="center">
   <a href="#-what-is-this"><kbd>What is this</kbd></a> ·
@@ -32,26 +32,24 @@ Generated on the YubiKey. Kept on the YubiKey. Used on the YubiKey. One touch to
 
 > [!TIP]
 > **TL;DR** — `yubiguard-go enroll -config wg0.conf` (touch the key) → add the printed
-> public key on your server → `sudo yubiguard-go run -config wg0.conf` (touch the key).
-> That is the whole ceremony.
-
-## 🛡️ What is this?
+> public key on your server → `sudo yubiguard-go run -config wg0.conf` (touch the key once).
+> That is the whole ceremony.## 🛡️ What is this?
 
 **yubiguard-go** is a WireGuard **client** for Linux, macOS and Windows, written in
 Go. It speaks the standard WireGuard protocol through the official `wireguard-go`
 library. Your server does not change. Your protocol does not change.
 
 What changes is where the private key lives. A normal client keeps it in a config
-file. Here it is generated inside the YubiKey and stays there. There is no command
-that can read it out.
+file. Here it is derived from a key inside the YubiKey and exists only in the
+memory of a running tunnel. One touch starts a session. Nothing is written to disk.
 
 <table>
 <tr>
 <td width="34%" align="center">
 
 ### 🔐 Identity
-The X25519 key is generated on the YubiKey. Every handshake is computed on the
-card and needs your touch.
+The interface key is derived from a key on the YubiKey. One touch at start unlocks
+it for the session; later handshakes need no touch.
 
 </td>
 <td width="33%" align="center">
@@ -77,12 +75,12 @@ make                                   # patch upstream, build, test
 
 # 1. Your usual client config, with a placeholder key line.
 #    Keep Address, DNS, MTU and the [Peer] section as they are.
-yubiguard-go enroll -config wg0.conf      # generates the key ON the YubiKey, touch once
+yubiguard-go enroll -config wg0.conf      # derives the key FROM the YubiKey, touch twice
 yubiguard-go seal   -config wg0.conf      # only if the file holds a plaintext preshared key
 
 # → prints: PublicKey: hH5...        add this as a peer on your server
 
-sudo yubiguard-go run -config wg0.conf     # touch the key when a handshake needs it
+sudo yubiguard-go run -config wg0.conf     # touch the key once per session
 ```
 
 The config file keeps its normal shape. One line changes:
@@ -107,7 +105,7 @@ graph LR
     B --> C{wg.conf valid?<br/>signature OK?}
     C --> D[(create TUN)]
     D --> E[🌱 wireguard-go<br/>upstream, unmodified protocol]
-    E --> F{Every handshake<br/>🔑 touch}
+    E --> F[🔑 session key<br/>in memory, one touch]
     F --> G[(🔒 Key exchange<br/>computed on YubiKey)]
     G --> H[🌍 Stock WireGuard server]
     style F stroke:#4ade80,stroke-width:2px
@@ -115,9 +113,10 @@ graph LR
     style H stroke:#a78bfa,stroke-width:2px
 ```
 
-- **The key never leaves the card.** The YubiKey 5 NFC with firmware 5.7 or later can
-  generate an X25519 key and compute the key exchange internally. `yubiguard-go` gives
-  that ability to `wireguard-go` through one small patch.
+- **The key never touches disk.** The YubiKey 5 NFC with firmware 5.7 or later holds
+  an X25519 key that never leaves it. One touch derives the WireGuard key from it,
+  and the key lives only in the memory of the running tunnel. `yubiguard-go` hands
+  it to `wireguard-go` through one small patch.
 - **One patch, nothing copied.** `patches/` holds a single diff of a few dozen lines.
   `make` applies it to the upstream library at build time.
 - **`wg.conf` stays yours.** Only the `PrivateKey` value is replaced by a visible
@@ -128,7 +127,7 @@ graph LR
 ```
 cmd/yubiguard-go/   entry point: enroll · seal · run · version
 internal/config/   wg.conf parsing and rewriting
-internal/yubikey/  PIV X25519 key: generate on card, key exchange on card
+internal/yubikey/  PIV X25519 key on the card: one touch unlocks the session key
 internal/store/    ML-KEM-768 sealed store, sphincs signature
 internal/tunnel/   TUN device, addresses, routes, DNS
 patches/           the single patch applied to upstream at build time
@@ -142,8 +141,9 @@ make race     # the suite under the race detector
 
 ## ⚠️ Honest limits
 
-- **Touch, often.** WireGuard starts a new handshake every two minutes while traffic
-  flows. Each one needs a touch. This is deliberate: it is what proves you are there.
+- **The key is in memory while the tunnel runs.** One touch starts a session. Anything
+  that reads the memory of the running program, or gets you to touch the key for a
+  session it started, has the key for good.
 - **No key backup.** The key exists once. Lose the card and you enroll a new one.
 - **Not quantum-safe on its own.** WireGuard's handshake uses X25519. To protect
   recorded traffic against future attacks, use a preshared key, on the server too.

@@ -1,9 +1,9 @@
-// Package yubikey holds the WireGuard interface key on a YubiKey.
+// Package yubikey unlocks the WireGuard interface key with a YubiKey.
 //
-// The X25519 key is generated inside the PIV application of the card and is
-// never exported. Every WireGuard handshake needs one Diffie-Hellman result,
-// and the card computes it. With the touch policy set to "always", each
-// operation waits until the user touches the key.
+// The card holds an X25519 key that never leaves it. One touch at the start of
+// a session lets the card perform one key exchange, and the interface key is
+// derived from its result. The key then lives in the memory of the running
+// tunnel until it stops. No handshake needs the card again.
 package yubikey
 
 import (
@@ -11,8 +11,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"errors"
-
-	"paepcke.de/yubiguard-go/internal/store"
 )
 
 // Key is a static WireGuard key whose private part lives on a hardware token.
@@ -25,6 +23,22 @@ type Key interface {
 	SharedSecret(peer [32]byte) ([32]byte, error)
 }
 
+// sharedSecret computes the X25519 result for a private key and a peer public
+// key. A low-order peer key is rejected instead of returning a silent zero.
+func sharedSecret(private *ecdh.PrivateKey, peer [32]byte) ([32]byte, error) {
+	public, err := ecdh.X25519().NewPublicKey(peer[:])
+	if err != nil {
+		return [32]byte{}, err
+	}
+	secret, err := private.ECDH(public)
+	if err != nil {
+		return [32]byte{}, err
+	}
+	var out [32]byte
+	copy(out[:], secret)
+	return out, nil
+}
+
 var (
 	// ErrTouchTimeout means the user did not touch the key in time.
 	ErrTouchTimeout = errors.New("no touch on the YubiKey")
@@ -33,19 +47,10 @@ var (
 )
 
 // labelPoint is a fixed public key with no known private counterpart. A key
-// exchange with it yields a card specific seed for the sealed store.
+// exchange with it yields the card specific root of the session key and of the
+// sealed store.
 func labelPoint() [32]byte {
 	return sha256.Sum256([]byte("yubiguard/v1/seed-point"))
-}
-
-// StoreSeeds performs the one card key exchange that the sealed store needs and
-// returns the two key seeds derived from it. The user has to touch the key.
-func StoreSeeds(key Key) (store.Seeds, error) {
-	secret, err := key.SharedSecret(labelPoint())
-	if err != nil {
-		return store.Seeds{}, err
-	}
-	return store.DeriveSeeds(secret)
 }
 
 // Software is a Key that keeps its private key in memory. It is used by unit
@@ -72,15 +77,5 @@ func (s *Software) PublicKey() [32]byte {
 
 // SharedSecret implements Key.
 func (s *Software) SharedSecret(peer [32]byte) ([32]byte, error) {
-	public, err := ecdh.X25519().NewPublicKey(peer[:])
-	if err != nil {
-		return [32]byte{}, err
-	}
-	secret, err := s.private.ECDH(public)
-	if err != nil {
-		return [32]byte{}, err
-	}
-	var out [32]byte
-	copy(out[:], secret)
-	return out, nil
+	return sharedSecret(s.private, peer)
 }

@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/netip"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -17,26 +16,27 @@ import (
 	"paepcke.de/yubiguard-go/internal/yubikey"
 )
 
-// A client whose static key lives on a token must complete a real WireGuard
-// handshake with a stock device, in both directions, with no private key in
-// memory. The token is the software stand-in, so the call count shows the
-// handshake really went through the external key path.
+// A tunnel whose key was unlocked from a card with one card operation must
+// complete real WireGuard handshakes with a stock device, in both directions,
+// and the card is not used again: the handshakes below run on the session key
+// alone.
 func TestHandshakeThroughExternalKey(t *testing.T) {
 	t.Parallel()
 
-	clientKey, err := yubikey.NewSoftware()
+	cardKey, err := yubikey.NewSoftware()
 	if err != nil {
 		t.Fatal(err)
 	}
+	touchingKey := &touchingCard{Key: cardKey}
+	session, _, err := yubikey.Unlock(touchingKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
 	var calls atomic.Int32
-	var mu sync.Mutex
-	var requested []string
 	dh := func(peer device.NoisePublicKey) ([32]byte, error) {
 		calls.Add(1)
-		mu.Lock()
-		requested = append(requested, hex.EncodeToString(peer[:4]))
-		mu.Unlock()
-		return clientKey.SharedSecret([32]byte(peer))
+		return session.SharedSecret([32]byte(peer))
 	}
 
 	clientTUN, serverTUN := tuntest.NewChannelTUN(), tuntest.NewChannelTUN()
@@ -50,7 +50,7 @@ func TestHandshakeThroughExternalKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	clientPub := clientKey.PublicKey()
+	clientPub := session.PublicKey()
 	serverPub := serverKey.PublicKey().Bytes()
 	peer := func(public []byte, ip string) string {
 		return "public_key=" + hex.EncodeToString(public) + "\nallowed_ip=" + ip + "\n"
@@ -86,13 +86,10 @@ func TestHandshakeThroughExternalKey(t *testing.T) {
 		clientTUN.Outbound <- tuntest.Ping(netip.MustParseAddr("10.0.0.2"), netip.MustParseAddr("10.0.0.1"))
 	}()
 	if !receive(serverTUN.Inbound) {
-		mu.Lock()
-		defer mu.Unlock()
-		t.Fatalf("packet from client did not arrive, key calls: %d, peer keys requested: %v", calls.Load(), requested)
+		t.Fatalf("packet from client did not arrive, session key calls: %d", calls.Load())
 	}
-	initiatorCalls := calls.Load()
-	if initiatorCalls == 0 {
-		t.Fatal("handshake did not use the external key")
+	if calls.Load() == 0 {
+		t.Fatal("handshake did not use the session key")
 	}
 
 	// server to client: the client answers as the responder
@@ -102,7 +99,22 @@ func TestHandshakeThroughExternalKey(t *testing.T) {
 	if !receive(clientTUN.Inbound) {
 		t.Fatalf("packet from server did not arrive, responder handshake failed, key calls so far: %d", calls.Load())
 	}
-	t.Logf("external key calls: %d", calls.Load())
+	t.Logf("session key calls: %d", calls.Load())
+	if touchingKey.touches != 1 {
+		t.Errorf("the card was used %d times for two handshakes, want once at the start", touchingKey.touches)
+	}
+}
+
+// touchingCard counts the key exchanges of a card stand-in. On a real card
+// each one needs a touch.
+type touchingCard struct {
+	yubikey.Key
+	touches int
+}
+
+func (c *touchingCard) SharedSecret(peer [32]byte) ([32]byte, error) {
+	c.touches++
+	return c.Key.SharedSecret(peer)
 }
 
 // TestHandshakeWithInMemoryKey is the control for TestHandshakeThroughExternalKey.

@@ -33,7 +33,8 @@ func seal(args []string) error {
 	if card.PublicKey() != cfg.CardPublicKey {
 		return errors.New("the YubiKey holds a different key than the config names")
 	}
-	seeds, err := yubikey.StoreSeeds(card)
+	fmt.Println("Touch the YubiKey now to seal the preshared keys")
+	_, seeds, err := yubikey.Unlock(card)
 	if err != nil {
 		return err
 	}

@@ -6,15 +6,16 @@ skills the task needs. Load `ponytail` as well and keep the change minimal.
 
 ## What this project is
 
-`yubiguard-go` is a WireGuard **client**. The private key is generated on a YubiKey 5 NFC
-and never leaves it. Design and rationale: `ARCHITECTURE.md`.
+`yubiguard-go` is a WireGuard **client**. The private key is derived from a key on a
+YubiKey 5 NFC. One touch unlocks it for a session. It is never written to disk.
+Design and rationale: `ARCHITECTURE.md`.
 
 ## Rules that must never be broken
 
 - Never change the WireGuard protocol. Every handshake and data packet comes from
   upstream `golang.zx2c4.com/wireguard`.
-- Never add code that exports, prints or logs the private key, a card seed, a
-  preshared key or a PIN.
+- Never add code that writes the private key, a card seed, a preshared key or a PIN
+  to disk, or prints or logs them.
 - Import upstream modules. Do not copy upstream code. The only permitted change is
   the single patch in `patches/`, and it stays as small as possible.
 - Use an existing library before writing new code.

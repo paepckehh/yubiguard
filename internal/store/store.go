@@ -1,10 +1,10 @@
-// Package store keeps secrets that cannot stay on the YubiKey.
+// Package store keeps secrets that cannot be stored in plaintext.
 //
-// The interface private key is never stored: it exists only on the card. What is
-// left are preshared keys. They are sealed with ML-KEM-768 and signed with the
-// hash-based signature scheme from paepcke.de/sphincs.
+// Preshared keys are sealed with ML-KEM-768 and signed with the hash-based
+// signature scheme from paepcke.de/sphincs. The same card key exchange also
+// yields the seed of the interface key, which lives only in memory.
 //
-// Both keys are derived from one card key exchange, so neither key is stored
+// All three seeds come from one card key exchange, so none of them is stored
 // anywhere and opening the store always needs the card.
 package store
 
@@ -44,14 +44,19 @@ var (
 	ErrTampered = errors.New("store integrity check failed")
 )
 
-// Seeds are the two key seeds derived from one card key exchange.
+// Seeds are the three key seeds derived from one card key exchange.
 type Seeds struct {
-	KEM []byte // 64 bytes, seed of the ML-KEM-768 decapsulation key
-	Sig []byte // seed token of the sphincs signing key
+	KEM       []byte // 64 bytes, seed of the ML-KEM-768 decapsulation key
+	Sig       []byte // seed token of the sphincs signing key
+	Interface []byte // 32 bytes, the WireGuard interface private key
 }
 
-// DeriveSeeds turns one card key exchange result into the two key seeds.
+// DeriveSeeds turns one card key exchange result into the three key seeds.
 func DeriveSeeds(sharedSecret [32]byte) (Seeds, error) {
+	iface, err := hkdfKey(sharedSecret[:], "yubiguard/v1/interface-key", 32)
+	if err != nil {
+		return Seeds{}, err
+	}
 	kem, err := hkdfKey(sharedSecret[:], "yubiguard/v1/mlkem768-seed", kemSeedSize)
 	if err != nil {
 		return Seeds{}, err
@@ -60,7 +65,7 @@ func DeriveSeeds(sharedSecret [32]byte) (Seeds, error) {
 	if err != nil {
 		return Seeds{}, err
 	}
-	return Seeds{KEM: kem, Sig: sig}, nil
+	return Seeds{KEM: kem, Sig: sig, Interface: iface}, nil
 }
 
 // Seal writes the store for a card public key.

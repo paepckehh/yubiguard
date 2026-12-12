@@ -9,9 +9,10 @@ import (
 	"paepcke.de/yubiguard-go/internal/yubikey"
 )
 
-// enroll generates the WireGuard key on the YubiKey and rewrites the config so
-// that it refers to the key on the card. It prints the public key that has to
-// be added as a peer on the server.
+// enroll generates a key on the YubiKey and rewrites the config so that it
+// refers to the card. The WireGuard key is derived from that key, so the public
+// key printed here differs from the card's own public key. It has to be added
+// as a peer on the server.
 func enroll(args []string) error {
 	f, err := parse("enroll", args)
 	if err != nil {
@@ -36,7 +37,19 @@ func enroll(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("PublicKey: %s\n", base64.StdEncoding.EncodeToString(pub[:]))
+	card, err := yubikey.Open("")
+	if err != nil {
+		return err
+	}
+	defer card.Close()
+	fmt.Println("Touch the YubiKey again to derive the public key of this card")
+	session, _, err := yubikey.Unlock(card)
+	if err != nil {
+		return err
+	}
+	defer session.Close()
+	iface := session.PublicKey()
+	fmt.Printf("PublicKey: %s\n", base64.StdEncoding.EncodeToString(iface[:]))
 
 	line := 0
 	for _, e := range cfg.Entries {

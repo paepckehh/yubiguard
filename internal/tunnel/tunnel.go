@@ -1,13 +1,12 @@
 // Package tunnel brings a WireGuard interface up and keeps it running.
 //
 // The WireGuard device itself comes from upstream. This package hands it three
-// things: the TUN device, the key that lives on the YubiKey, and the
+// things: the TUN device, the interface key unlocked from the YubiKey, and the
 // configuration parsed from wg.conf.
 package tunnel
 
 import (
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -23,24 +22,18 @@ import (
 // Name is the TUN interface name.
 var Name = "yubiguard"
 
-var ErrKeyMismatch = errors.New("the YubiKey holds a different key than the config names")
-
 // Tunnel is a running WireGuard interface.
 type Tunnel struct {
 	cfg    *config.Config
-	key    yubikey.Key
 	device *device.Device
 	tun    tun.Device
 	once   sync.Once
 	closed chan struct{}
 }
 
-// New opens the card, checks it against the config and creates the interface.
-// The interface is not up until Up is called.
-func New(cfg *config.Config, key yubikey.Key, verbose bool) (*Tunnel, error) {
-	if key.PublicKey() != cfg.CardPublicKey {
-		return nil, ErrKeyMismatch
-	}
+// New creates the interface with a key that was unlocked from the card. The card
+// is not needed any more. The interface is not up until Up is called.
+func New(cfg *config.Config, session *yubikey.Session, verbose bool) (*Tunnel, error) {
 	level := device.LogLevelError
 	if verbose {
 		level = device.LogLevelVerbose
@@ -50,14 +43,14 @@ func New(cfg *config.Config, key yubikey.Key, verbose bool) (*Tunnel, error) {
 		return nil, fmt.Errorf("creating the TUN device %s: %w", Name, err)
 	}
 	dev := device.NewDevice(tunDev, conn.NewDefaultBind(), device.NewLogger(level, "yubiguard: "))
-	dev.SetExternalStaticKey(device.NoisePublicKey(key.PublicKey()), func(peer device.NoisePublicKey) ([32]byte, error) {
-		return key.SharedSecret([32]byte(peer))
+	dev.SetExternalStaticKey(device.NoisePublicKey(session.PublicKey()), func(peer device.NoisePublicKey) ([32]byte, error) {
+		return session.SharedSecret([32]byte(peer))
 	})
 	if err := dev.IpcSet(deviceConfig(cfg)); err != nil {
 		dev.Close()
 		return nil, fmt.Errorf("configuring the WireGuard device: %w", err)
 	}
-	return &Tunnel{cfg: cfg, key: key, device: dev, tun: tunDev, closed: make(chan struct{})}, nil
+	return &Tunnel{cfg: cfg, device: dev, tun: tunDev, closed: make(chan struct{})}, nil
 }
 
 // Up brings the interface up and applies addresses, routes and DNS.
