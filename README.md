@@ -17,6 +17,7 @@ Derived from a key on the YubiKey. Unlocked with one touch. Kept in memory only.
 
 <p align="center">
   <a href="#-what-is-this"><kbd>What is this</kbd></a> ·
+  <a href="#-screenshots"><kbd>Screenshots</kbd></a> ·
   <a href="#-quickstart"><kbd>Quickstart</kbd></a> ·
   <a href="#-how-it-works"><kbd>How it works</kbd></a> ·
   <a href="#-honest-limits"><kbd>Honest limits</kbd></a> ·
@@ -31,9 +32,11 @@ Derived from a key on the YubiKey. Unlocked with one touch. Kept in memory only.
 > built. Run the hardware test in [Honest limits](#-honest-limits) before you rely on it.
 
 > [!TIP]
-> **TL;DR** — `yubiguard-go enroll -config wg0.conf` (touch the key) → add the printed
+> **TL;DR** — `yubiguard-go enroll -config wg0.conf` (touch the key twice) → add the printed
 > public key on your server → `sudo yubiguard-go run -config wg0.conf` (touch the key once).
-> That is the whole ceremony.## 🛡️ What is this?
+> That is the whole ceremony.
+
+## 🛡️ What is this?
 
 **yubiguard-go** is a WireGuard **client** for Linux, macOS and Windows, written in
 Go. It speaks the standard WireGuard protocol through the official `wireguard-go`
@@ -66,6 +69,21 @@ The sealed store is signed with a hash-based signature scheme (`sphincs`).
 </td>
 </tr>
 </table>
+
+## 📸 Screenshots
+
+Both screenshots show the real program. They were captured on a machine without a
+YubiKey, so they end at the card check.
+
+The config keeps its normal shape. Only the `PrivateKey` value changes to a reference
+to the card:
+
+<img src="assets/screenshots/terminal-no-yubikey.png" alt="Terminal showing wg0.conf with the YubiKey reference and yubiguard-go run stopping with the message no YubiKey found" width="100%">
+
+With no card connected, `run` stops before anything is unlocked. With a card in the
+slot, it asks for one touch here and brings the tunnel up.
+
+<img src="assets/screenshots/terminal-usage.png" alt="Terminal showing the version v0.2.0 and the usage text of yubiguard-go" width="100%">
 
 ## ⚡ Quickstart
 

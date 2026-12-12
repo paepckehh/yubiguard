@@ -54,9 +54,10 @@ Usage:
   yubiguard-go run    -config wg0.conf [-verbose]
   yubiguard-go version
 
-enroll generates the WireGuard key on the YubiKey (touch the key) and replaces
-the private key line of the config with a reference to the key on the card.
-It prints the public key that must be added as a peer on the server.
+enroll derives the WireGuard key from a key on the YubiKey (touch the key twice)
+and replaces the private key line of the config with a reference to the card.
+It prints the public key that must be added as a peer on the server. Run then
+needs one touch per session.
 `, "\n"))
 	return err
 }
