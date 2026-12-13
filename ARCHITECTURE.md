@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.svg" alt="yubiguard: WireGuard private key derived from a YubiKey 5 NFC, never written to disk, one touch per session" width="100%">
+  <img src="assets/hero-architecture.svg" alt="yubiguard architecture: the X25519 key stays on the YubiKey, one touch puts a session key in RAM, cmd and internal packages drive the imported wireguard-go library through a single patch, and a stock WireGuard server sees only the standard protocol" width="100%">
 </p>
 
 <p align="center">

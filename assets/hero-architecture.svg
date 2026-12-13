@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="480" viewBox="0 0 1280 480" role="img" aria-label="yubiguard architecture: a YubiKey-derived session key held in RAM, the wireguard-go library imported with one patch, and an unmodified stock WireGuard server">
+  <title>yubiguard architecture: card custody, in-memory session key, untouched WireGuard protocol</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b14"/>
+      <stop offset=".55" stop-color="#0c1022"/>
+      <stop offset="1" stop-color="#04141a"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#86efac"/>
+      <stop offset=".5" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#c4b5fd"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101827"/>
+      <stop offset="1" stop-color="#0a101d"/>
+    </linearGradient>
+    <linearGradient id="server" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#172438"/>
+      <stop offset="1" stop-color="#0d1524"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f1f5f9"/>
+      <stop offset=".5" stop-color="#b8c2d0"/>
+      <stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#20262f"/>
+      <stop offset=".5" stop-color="#0d1015"/>
+      <stop offset="1" stop-color="#1b212b"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#d39a1e"/>
+    </linearGradient>
+    <radialGradient id="gGreen" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#4ade80" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#4ade80" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gCyan" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gViolet" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="44"/>
+    </filter>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.1" fill="#ffffff" fill-opacity=".07"/>
+    </pattern>
+    <marker id="arrowG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#4ade80"/>
+    </marker>
+    <marker id="arrowC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#22d3ee"/>
+    </marker>
+    <marker id="arrowB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#60a5fa"/>
+    </marker>
+    <clipPath id="round"><rect width="1280" height="480" rx="26"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#round)">
+    <rect width="1280" height="480" fill="url(#bg)"/>
+    <rect width="1280" height="480" fill="url(#dots)"/>
+    <rect x="-100" y="-40" width="640" height="420" fill="url(#gGreen)" filter="url(#glow)"/>
+    <rect x="360" y="-20" width="600" height="400" fill="url(#gCyan)" filter="url(#glow)"/>
+    <rect x="760" y="-40" width="620" height="420" fill="url(#gViolet)" filter="url(#glow)"/>
+
+    <!-- header -->
+    <text x="640" y="58" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="42" font-weight="700" fill="url(#title)">yubiguard · architecture</text>
+    <text x="640" y="90" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#cbd5e1">Card custody, a session key in RAM, an untouched WireGuard protocol.</text>
+
+    <!-- 01 card -->
+    <g>
+      <rect x="70" y="120" width="240" height="238" rx="18" fill="url(#panel)" stroke="#263244"/>
+      <text x="90" y="148" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.6" fill="#4ade80">01 · CARD</text>
+      <rect x="176" y="168" width="48" height="32" rx="6" fill="url(#metal)" stroke="#94a3b8"/>
+      <rect x="166" y="194" width="68" height="106" rx="13" fill="url(#body)" stroke="#38424f" stroke-width="1.5"/>
+      <text x="200" y="221" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700" fill="#e2e8f0">YubiKey</text>
+      <text x="200" y="235" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" fill="#86efac">5 NFC</text>
+      <rect x="177" y="246" width="46" height="30" rx="3" fill="url(#gold)"/>
+      <path d="M183 246v30M192 246v30M201 246v30M210 246v30" stroke="#8a6410" stroke-width="1.2"/>
+      <circle cx="200" cy="261" r="14" fill="none" stroke="#4ade80" stroke-width="2">
+        <animate attributeName="r" values="12;28;12" dur="2.4s" repeatCount="indefinite"/>
+        <animate attributeName="stroke-opacity" values=".9;.1;.9" dur="2.4s" repeatCount="indefinite"/>
+      </circle>
+      <text x="200" y="326" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#cbd5e1">X25519 key stays on card</text>
+      <text x="200" y="344" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#94a3b8">PIV slot 9d</text>
+    </g>
+
+    <!-- 02 session key -->
+    <g>
+      <rect x="370" y="120" width="240" height="238" rx="18" fill="url(#panel)" stroke="#263244"/>
+      <text x="390" y="148" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.6" fill="#22d3ee">02 · SESSION</text>
+      <rect x="392" y="184" width="196" height="80" rx="16" fill="#4ade80" fill-opacity=".12" filter="url(#soft)"/>
+      <rect x="392" y="184" width="196" height="80" rx="16" fill="#06180f" stroke="#4ade80" stroke-width="1.5"/>
+      <text x="490" y="213" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" font-weight="700" fill="#86efac">session key</text>
+      <text x="490" y="234" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#e2e8f0">in RAM only</text>
+      <text x="490" y="252" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" fill="#94a3b8">32 bytes · never on disk</text>
+      <text x="490" y="296" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#cbd5e1">one touch per session</text>
+      <text x="490" y="316" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#94a3b8">ECDH + HKDF-SHA3-256</text>
+      <text x="490" y="340" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#94a3b8">cleared when the tunnel stops</text>
+    </g>
+
+    <!-- 03 program -->
+    <g>
+      <rect x="670" y="120" width="240" height="238" rx="18" fill="url(#panel)" stroke="#263244"/>
+      <text x="690" y="148" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.6" fill="#c4b5fd">03 · PROGRAM</text>
+      <rect x="690" y="162" width="200" height="42" rx="9" fill="#0f1728" stroke="#2b3648"/>
+      <text x="702" y="181" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#e2e8f0">cmd/yubiguard</text>
+      <text x="702" y="195" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" fill="#94a3b8">enroll · seal · run</text>
+      <rect x="690" y="210" width="200" height="42" rx="9" fill="#0f1728" stroke="#2b3648"/>
+      <text x="702" y="229" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#e2e8f0">internal/</text>
+      <text x="702" y="243" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" fill="#94a3b8">config · yubikey · store · tunnel</text>
+      <rect x="690" y="258" width="200" height="50" rx="9" fill="#0f1728" stroke="#2b3648"/>
+      <text x="702" y="277" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#e2e8f0">wireguard-go</text>
+      <text x="702" y="291" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" fill="#94a3b8">upstream · imported</text>
+      <rect x="812" y="264" width="66" height="18" rx="9" fill="#2a1f06" stroke="#f59e0b"/>
+      <text x="845" y="277" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" fill="#fbbf24">+1 patch</text>
+      <text x="790" y="334" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#94a3b8">key hook, no upstream copy</text>
+    </g>
+
+    <!-- 04 server -->
+    <g>
+      <rect x="970" y="120" width="240" height="238" rx="18" fill="url(#panel)" stroke="#263244"/>
+      <text x="990" y="148" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.6" fill="#93c5fd">04 · SERVER</text>
+      <rect x="1035" y="168" width="110" height="92" rx="14" fill="url(#server)" stroke="#3b82f6" stroke-width="1.5"/>
+      <path d="M1074 201a16 16 0 0 1 32 0v7h-7v-7a9 9 0 0 0-18 0v7h-7z" fill="#93c5fd"/>
+      <rect x="1072" y="208" width="36" height="30" rx="6" fill="#3b82f6"/>
+      <circle cx="1090" cy="220" r="4.5" fill="#0d1524"/>
+      <rect x="1087" y="223" width="6" height="9" rx="2" fill="#0d1524"/>
+      <circle cx="1057" cy="247" r="3" fill="#4ade80"/>
+      <circle cx="1071" cy="247" r="3" fill="#22d3ee"/>
+      <circle cx="1085" cy="247" r="3" fill="#a78bfa"/>
+      <text x="1090" y="292" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#e2e8f0">stock WireGuard server</text>
+      <text x="1090" y="311" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#94a3b8">no protocol changes</text>
+      <text x="1090" y="330" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#94a3b8">your server stays as it is</text>
+    </g>
+
+    <!-- flow arrows -->
+    <g>
+      <line x1="316" y1="244" x2="360" y2="244" stroke="#4ade80" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrowG)"/>
+      <text x="338" y="232" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" fill="#86efac">touch</text>
+      <line x1="616" y1="244" x2="660" y2="244" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrowC)"/>
+      <text x="638" y="232" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" fill="#67e8f9">derive</text>
+      <line x1="916" y1="244" x2="960" y2="244" stroke="#60a5fa" stroke-width="2.4" stroke-linecap="round" marker-end="url(#arrowB)"/>
+      <text x="938" y="232" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" fill="#93c5fd">UDP</text>
+      <circle r="3.2" fill="#4ade80">
+        <animateMotion dur="1.8s" repeatCount="indefinite" path="M318 244H356"/>
+      </circle>
+      <circle r="3.2" fill="#22d3ee">
+        <animateMotion dur="1.8s" begin="-.6s" repeatCount="indefinite" path="M618 244H656"/>
+      </circle>
+      <circle r="3.2" fill="#60a5fa">
+        <animateMotion dur="1.8s" begin="-1.2s" repeatCount="indefinite" path="M918 244H956"/>
+      </circle>
+    </g>
+
+    <!-- footer -->
+    <g>
+      <rect x="70" y="388" width="1140" height="56" rx="16" fill="#0b1220" fill-opacity=".72" stroke="#1e293b"/>
+      <text x="640" y="422" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">
+        <tspan fill="#94a3b8">sealed store </tspan><tspan fill="#c4b5fd" font-weight="700">ML-KEM-768</tspan>
+        <tspan fill="#94a3b8">   ·   integrity </tspan><tspan fill="#fbbf24" font-weight="700">sphincs</tspan>
+        <tspan fill="#94a3b8">   ·   upstream </tspan><tspan fill="#86efac" font-weight="700">one patch</tspan>
+        <tspan fill="#94a3b8">   ·   TUN </tspan><tspan fill="#67e8f9" font-weight="700">Linux · macOS · Windows</tspan>
+      </text>
+    </g>
+  </g>
+</svg>
