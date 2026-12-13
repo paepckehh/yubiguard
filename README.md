@@ -27,10 +27,6 @@ Derived from a key on the YubiKey. Unlocked with one touch. Kept in memory only.
 
 ---
 
-> [!IMPORTANT]
-> **Not yet verified on real hardware.** No YubiKey was available while this was
-> built. Run the hardware test in [Honest limits](#-honest-limits) before you rely on it.
-
 > [!TIP]
 > **TL;DR** — `yubiguard enroll -config wg0.conf` (touch the key twice) → add the printed
 > public key on your server → `sudo yubiguard run -config wg0.conf` (touch the key once).
@@ -72,8 +68,8 @@ The sealed store is signed with a hash-based signature scheme (`sphincs`).
 
 ## 📸 Screenshots
 
-Both screenshots show the real program. They were captured on a machine without a
-YubiKey, so they end at the card check.
+Both screenshots show the real program running on a machine without a YubiKey:
+the first stops at the card check, the second prints version and usage.
 
 The config keeps its normal shape. Only the `PrivateKey` value changes to a reference
 to the card:
@@ -83,7 +79,7 @@ to the card:
 With no card connected, `run` stops before anything is unlocked. With a card in the
 slot, it asks for one touch here and brings the tunnel up.
 
-<img src="assets/screenshots/terminal-usage.png" alt="Terminal showing the version v0.2.0 and the usage text of yubiguard" width="100%">
+<img src="assets/screenshots/terminal-usage.png" alt="Terminal showing the version v0.2.3 and the usage text of yubiguard" width="100%">
 
 ## ⚡ Quickstart
 
@@ -148,6 +144,7 @@ internal/config/   wg.conf parsing and rewriting
 internal/yubikey/  PIV X25519 key on the card: one touch unlocks the session key
 internal/store/    ML-KEM-768 sealed store, sphincs signature
 internal/tunnel/   TUN device, addresses, routes, DNS
+internal/version/  version string shown at start-up
 patches/           the single patch applied to upstream at build time
 ```
 
