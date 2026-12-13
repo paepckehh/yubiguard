@@ -1,5 +1,6 @@
 *.secrets
 *.test
 /.env.local
+/dist/
 /vendor/
 /yubiguard

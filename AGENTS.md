@@ -35,6 +35,14 @@ make cross      # darwin, windows, freebsd builds
 After changing a Go import, run `make vendor` again so `vendor/` matches `go.mod`.
 `vendor/` is never committed.
 
+## Release
+
+`.github/workflows/release.yml` publishes on every `v*` tag. GoReleaser builds
+Linux amd64 and Windows amd64/arm64 on ubuntu-24.04. Linux arm64 is built on
+ubuntu-24.04-arm and appended to the same release, because piv-go needs cgo and
+a cross toolchain for it would be fragile. macOS and FreeBSD are not released
+until they are known to compile.
+
 ## Tests
 
 - Every test and build must finish. Always pass `-timeout` to `go test`.

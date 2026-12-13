@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+# goreleaser v2 configuration
+version: 2
+
+project_name: yubiguard
+
+before:
+  hooks:
+    - make vendor
+
+builds:
+  - id: linux
+    main: ./cmd/yubiguard
+    binary: yubiguard
+    flags:
+      - -trimpath
+      - -mod=vendor
+    env:
+      - CGO_ENABLED=1
+    goos:
+      - linux
+    goarch:
+      - amd64
+    ldflags:
+      - -s -w
+      - -X paepcke.de/yubiguard/internal/version.Version={{ .Tag }}
+
+  - id: windows
+    main: ./cmd/yubiguard
+    binary: yubiguard
+    flags:
+      - -trimpath
+      - -mod=vendor
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X paepcke.de/yubiguard/internal/version.Version={{ .Tag }}
+
+archives:
+  - id: yubiguard
+    formats:
+      - tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    wrap_in_directory: true
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^ci:"
+      - "^chore:"
+      - "^style:"
+
+release:
+  draft: false
+  prerelease: auto
+  replace_existing_artifacts: true
+  name_template: "{{ .Tag }}"
