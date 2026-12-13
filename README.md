@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/protocol-100%25_standard_WireGuard-B91C1C?style=for-the-badge&logo=wireguard&logoColor=white" alt="100% standard WireGuard">
 </p>
 
-<h1 align="center">yubiguard-go</h1>
+<h1 align="center">yubiguard</h1>
 <p align="center"><strong>Your WireGuard private key is never written to disk.</strong><br>
 Derived from a key on the YubiKey. Unlocked with one touch. Kept in memory only.</p>
 
@@ -32,13 +32,13 @@ Derived from a key on the YubiKey. Unlocked with one touch. Kept in memory only.
 > built. Run the hardware test in [Honest limits](#-honest-limits) before you rely on it.
 
 > [!TIP]
-> **TL;DR** — `yubiguard-go enroll -config wg0.conf` (touch the key twice) → add the printed
-> public key on your server → `sudo yubiguard-go run -config wg0.conf` (touch the key once).
+> **TL;DR** — `yubiguard enroll -config wg0.conf` (touch the key twice) → add the printed
+> public key on your server → `sudo yubiguard run -config wg0.conf` (touch the key once).
 > That is the whole ceremony.
 
 ## 🛡️ What is this?
 
-**yubiguard-go** is a WireGuard **client** for Linux, macOS and Windows, written in
+**yubiguard** is a WireGuard **client** for Linux, macOS and Windows, written in
 Go. It speaks the standard WireGuard protocol through the official `wireguard-go`
 library. Your server does not change. Your protocol does not change.
 
@@ -78,27 +78,27 @@ YubiKey, so they end at the card check.
 The config keeps its normal shape. Only the `PrivateKey` value changes to a reference
 to the card:
 
-<img src="assets/screenshots/terminal-no-yubikey.png" alt="Terminal showing wg0.conf with the YubiKey reference and yubiguard-go run stopping with the message no YubiKey found" width="100%">
+<img src="assets/screenshots/terminal-no-yubikey.png" alt="Terminal showing wg0.conf with the YubiKey reference and yubiguard run stopping with the message no YubiKey found" width="100%">
 
 With no card connected, `run` stops before anything is unlocked. With a card in the
 slot, it asks for one touch here and brings the tunnel up.
 
-<img src="assets/screenshots/terminal-usage.png" alt="Terminal showing the version v0.2.0 and the usage text of yubiguard-go" width="100%">
+<img src="assets/screenshots/terminal-usage.png" alt="Terminal showing the version v0.2.0 and the usage text of yubiguard" width="100%">
 
 ## ⚡ Quickstart
 
 ```bash
-git clone <this-repo> yubiguard-go && cd yubiguard-go
+git clone <this-repo> yubiguard && cd yubiguard
 make                                   # patch upstream, build, test
 
 # 1. Your usual client config, with a placeholder key line.
 #    Keep Address, DNS, MTU and the [Peer] section as they are.
-yubiguard-go enroll -config wg0.conf      # derives the key FROM the YubiKey, touch twice
-yubiguard-go seal   -config wg0.conf      # only if the file holds a plaintext preshared key
+yubiguard enroll -config wg0.conf      # derives the key FROM the YubiKey, touch twice
+yubiguard seal   -config wg0.conf      # only if the file holds a plaintext preshared key
 
 # → prints: PublicKey: hH5...        add this as a peer on your server
 
-sudo yubiguard-go run -config wg0.conf     # touch the key once per session
+sudo yubiguard run -config wg0.conf     # touch the key once per session
 ```
 
 The config file keeps its normal shape. One line changes:
@@ -119,7 +119,7 @@ PresharedKey = YUBIGUARD-SEALED-MLKEM768              # optional, sealed into wg
 
 ```mermaid
 graph LR
-    A[🖱️ yubiguard-go run] --> B[📇 Open YubiKey<br/>check public key]
+    A[🖱️ yubiguard run] --> B[📇 Open YubiKey<br/>check public key]
     B --> C{wg.conf valid?<br/>signature OK?}
     C --> D[(create TUN)]
     D --> E[🌱 wireguard-go<br/>upstream, unmodified protocol]
@@ -133,7 +133,7 @@ graph LR
 
 - **The key never touches disk.** The YubiKey 5 NFC with firmware 5.7 or later holds
   an X25519 key that never leaves it. One touch derives the WireGuard key from it,
-  and the key lives only in the memory of the running tunnel. `yubiguard-go` hands
+  and the key lives only in the memory of the running tunnel. `yubiguard` hands
   it to `wireguard-go` through one small patch.
 - **One patch, nothing copied.** `patches/` holds a single diff of a few dozen lines.
   `make` applies it to the upstream library at build time.
@@ -143,7 +143,7 @@ graph LR
 ## 🧰 Under the hood
 
 ```
-cmd/yubiguard-go/   entry point: enroll · seal · run · version
+cmd/yubiguard/   entry point: enroll · seal · run · version
 internal/config/   wg.conf parsing and rewriting
 internal/yubikey/  PIV X25519 key on the card: one touch unlocks the session key
 internal/store/    ML-KEM-768 sealed store, sphincs signature

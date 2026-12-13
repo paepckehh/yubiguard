@@ -6,7 +6,7 @@ skills the task needs. Load `ponytail` as well and keep the change minimal.
 
 ## What this project is
 
-`yubiguard-go` is a WireGuard **client**. The private key is derived from a key on a
+`yubiguard` is a WireGuard **client**. The private key is derived from a key on a
 YubiKey 5 NFC. One touch unlocks it for a session. It is never written to disk.
 Design and rationale: `ARCHITECTURE.md`.
 

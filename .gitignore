@@ -2,4 +2,4 @@
 *.test
 /.env.local
 /vendor/
-/yubiguard-go
+/yubiguard

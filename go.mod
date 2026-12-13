@@ -1,4 +1,4 @@
-module paepcke.de/yubiguard-go
+module paepcke.de/yubiguard
 
 go 1.27.4
 

@@ -7,7 +7,7 @@ import (
 
 	"golang.zx2c4.com/wireguard/device"
 
-	"paepcke.de/yubiguard-go/internal/config"
+	"paepcke.de/yubiguard/internal/config"
 )
 
 func TestDeviceConfig(t *testing.T) {

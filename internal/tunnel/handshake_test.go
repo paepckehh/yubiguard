@@ -13,7 +13,7 @@ import (
 	"golang.zx2c4.com/wireguard/device"
 	"golang.zx2c4.com/wireguard/tun/tuntest"
 
-	"paepcke.de/yubiguard-go/internal/yubikey"
+	"paepcke.de/yubiguard/internal/yubikey"
 )
 
 // A tunnel whose key was unlocked from a card with one card operation must

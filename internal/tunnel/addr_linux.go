@@ -10,7 +10,7 @@ import (
 
 	"github.com/vishvananda/netlink"
 
-	"paepcke.de/yubiguard-go/internal/config"
+	"paepcke.de/yubiguard/internal/config"
 )
 
 // configure assigns the addresses and adds one route per allowed IP prefix.

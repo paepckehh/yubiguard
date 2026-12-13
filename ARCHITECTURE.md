@@ -1,10 +1,10 @@
-# yubiguard-go: Architecture
+# yubiguard: Architecture
 
 WireGuard client in pure Go. The private key is derived from a key on a YubiKey 5 NFC
 and is never written to disk. One touch unlocks it for a session. Zero protocol
 changes. Works with any standard WireGuard server.
 
-Module: `paepcke.de/yubiguard-go`
+Module: `paepcke.de/yubiguard`
 
 ## 1. Goals
 
@@ -106,7 +106,7 @@ user is not asked for anything.
 ## 4. Components
 
 ```
-cmd/yubiguard-go/    entry point: subcommands enroll, seal, run, version
+cmd/yubiguard/    entry point: subcommands enroll, seal, run, version
 internal/config/     wg.conf parsing and rewriting
 internal/yubikey/    PIV X25519 key: generate on card, key exchange on card
 internal/store/      ML-KEM-768 sealed store, sphincs signature

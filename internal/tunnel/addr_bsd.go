@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"paepcke.de/yubiguard-go/internal/config"
+	"paepcke.de/yubiguard/internal/config"
 )
 
 // configure sets the MTU, assigns the addresses, brings the interface up and

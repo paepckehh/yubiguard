@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"paepcke.de/yubiguard-go/internal/config"
-	"paepcke.de/yubiguard-go/internal/store"
-	"paepcke.de/yubiguard-go/internal/yubikey"
+	"paepcke.de/yubiguard/internal/config"
+	"paepcke.de/yubiguard/internal/store"
+	"paepcke.de/yubiguard/internal/yubikey"
 )
 
 // seal moves the plaintext preshared keys of the config into the sealed store

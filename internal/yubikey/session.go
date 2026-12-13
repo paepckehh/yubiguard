@@ -3,7 +3,7 @@ package yubikey
 import (
 	"crypto/ecdh"
 
-	"paepcke.de/yubiguard-go/internal/store"
+	"paepcke.de/yubiguard/internal/store"
 )
 
 // Session is the interface key of one running tunnel. One touch unlocks it from

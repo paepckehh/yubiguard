@@ -6,7 +6,7 @@ import (
 	"crypto/rand"
 	"testing"
 
-	"paepcke.de/yubiguard-go/internal/store"
+	"paepcke.de/yubiguard/internal/store"
 )
 
 // countingKey is a card stand-in that counts its key exchanges. On a real card

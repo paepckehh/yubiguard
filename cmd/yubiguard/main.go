@@ -1,4 +1,4 @@
-// Command yubiguard-go is a WireGuard client whose private key lives on a YubiKey.
+// Command yubiguard is a WireGuard client whose private key lives on a YubiKey.
 //
 //	enroll   generate the key on the YubiKey and prepare the config file
 //	run      bring the tunnel up
@@ -14,12 +14,12 @@ import (
 
 	"golang.org/x/term"
 
-	"paepcke.de/yubiguard-go/internal/version"
+	"paepcke.de/yubiguard/internal/version"
 )
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "yubiguard-go:", err)
+		fmt.Fprintln(os.Stderr, "yubiguard:", err)
 		os.Exit(1)
 	}
 }
@@ -37,7 +37,7 @@ func run(args []string) error {
 	case "run":
 		err = start(args[1:])
 	case "version":
-		fmt.Println("yubiguard-go", version.Version)
+		fmt.Println("yubiguard", version.Version)
 	case "-h", "--help", "help":
 		err = usage()
 	default:
@@ -49,10 +49,10 @@ func run(args []string) error {
 func usage() error {
 	_, err := fmt.Fprintln(os.Stderr, strings.TrimLeft(`
 Usage:
-  yubiguard-go enroll -config wg0.conf [-force] [-pin]
-  yubiguard-go seal   -config wg0.conf   move preshared keys into the sealed store
-  yubiguard-go run    -config wg0.conf [-verbose]
-  yubiguard-go version
+  yubiguard enroll -config wg0.conf [-force] [-pin]
+  yubiguard seal   -config wg0.conf   move preshared keys into the sealed store
+  yubiguard run    -config wg0.conf [-verbose]
+  yubiguard version
 
 enroll derives the WireGuard key from a key on the YubiKey (touch the key twice)
 and replaces the private key line of the config with a reference to the card.

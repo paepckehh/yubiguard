@@ -15,8 +15,8 @@ import (
 	"golang.zx2c4.com/wireguard/device"
 	"golang.zx2c4.com/wireguard/tun"
 
-	"paepcke.de/yubiguard-go/internal/config"
-	"paepcke.de/yubiguard-go/internal/yubikey"
+	"paepcke.de/yubiguard/internal/config"
+	"paepcke.de/yubiguard/internal/yubikey"
 )
 
 // Name is the TUN interface name.

@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"paepcke.de/yubiguard-go/internal/config"
-	"paepcke.de/yubiguard-go/internal/yubikey"
+	"paepcke.de/yubiguard/internal/config"
+	"paepcke.de/yubiguard/internal/yubikey"
 )
 
 // enroll generates a key on the YubiKey and rewrites the config so that it

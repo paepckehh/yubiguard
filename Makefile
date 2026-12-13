@@ -1,6 +1,6 @@
-PROJECT := $(shell basename $(CURDIR))
+PROJECT := yubiguard
 VERSION ?= $(shell git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0-dev)
-LDFLAGS := -X paepcke.de/yubiguard-go/internal/version.Version=$(VERSION)
+LDFLAGS := -X paepcke.de/yubiguard/internal/version.Version=$(VERSION)
 PATCH := patches/wireguard-go-static-key-dh.patch
 VENDORED := vendor/golang.zx2c4.com/wireguard
 

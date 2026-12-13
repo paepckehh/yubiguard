@@ -8,7 +8,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"paepcke.de/yubiguard-go/internal/config"
+	"paepcke.de/yubiguard/internal/config"
 )
 
 // configure assigns the addresses, adds one route per allowed IP prefix and

@@ -10,11 +10,11 @@ import (
 
 	"golang.zx2c4.com/wireguard/device"
 
-	"paepcke.de/yubiguard-go/internal/config"
-	"paepcke.de/yubiguard-go/internal/store"
-	"paepcke.de/yubiguard-go/internal/tunnel"
-	"paepcke.de/yubiguard-go/internal/version"
-	"paepcke.de/yubiguard-go/internal/yubikey"
+	"paepcke.de/yubiguard/internal/config"
+	"paepcke.de/yubiguard/internal/store"
+	"paepcke.de/yubiguard/internal/tunnel"
+	"paepcke.de/yubiguard/internal/version"
+	"paepcke.de/yubiguard/internal/yubikey"
 )
 
 // start brings the tunnel up and waits until the program is interrupted.
@@ -23,7 +23,7 @@ func start(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("yubiguard-go", version.Version)
+	fmt.Println("yubiguard", version.Version)
 	cfg, err := config.Parse(f.config)
 	if err != nil {
 		return err
