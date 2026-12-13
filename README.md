@@ -70,24 +70,26 @@ The sealed store is signed with a hash-based signature scheme (`sphincs`).
 
 ## 📸 Screenshots
 
-Both screenshots show the real program running on a machine without a YubiKey:
-the first stops at the card check, the second prints version and usage.
+The successful path with the YubiKey in the slot. The config keeps its normal shape;
+only the `PrivateKey` value changes to a reference to the card:
 
-The config keeps its normal shape. Only the `PrivateKey` value changes to a reference
-to the card:
+<img src="assets/screenshots/terminal-run.png" alt="Terminal showing yubiguard asking for one touch, reporting the tunnel is up, then the yubiguard interface with address 10.9.0.2 and a successful ping through it" width="100%">
+
+One touch unlocks the interface key for the session. The device is up with the
+address from the config, traffic routes through it, and the card is not needed
+again until the next start.
+
+Without a card, `run` stops before anything is unlocked:
 
 <img src="assets/screenshots/terminal-no-yubikey.png" alt="Terminal showing wg0.conf with the YubiKey reference and yubiguard run stopping with the message no YubiKey found" width="100%">
 
-With no card connected, `run` stops before anything is unlocked. With a card in the
-slot, it asks for one touch here and brings the tunnel up.
-
-<img src="assets/screenshots/terminal-usage.png" alt="Terminal showing the version v0.2.3 and the usage text of yubiguard" width="100%">
+<img src="assets/screenshots/terminal-usage.png" alt="Terminal showing the version v0.2.8 and the usage text of yubiguard" width="100%">
 
 ## ⚡ Quickstart
 
 ```bash
-git clone <this-repo> yubiguard && cd yubiguard
-make                                   # patch upstream, build, test
+git clone https://github.com/paepckehh/yubiguard && cd yubiguard
+make                            
 
 # 1. Your usual client config, with a placeholder key line.
 #    Keep Address, DNS, MTU and the [Peer] section as they are.
@@ -164,7 +166,8 @@ make race     # the suite under the race detector
 - **No key backup.** The key exists once. Lose the card and you enroll a new one.
 - **Not quantum-safe on its own.** WireGuard's handshake uses X25519. To protect
   recorded traffic against future attacks, use a preshared key, on the server too.
-- **Hardware test.** The card's X25519 behaviour is not documented publicly. Check it:
+- **Verified on a YubiKey 5 NFC.** Current firmware was tested. The card's X25519
+  behaviour on other firmware versions is not documented publicly; check them:
 
   ```bash
   go test -tags yubikey -run TestHardware -v ./internal/yubikey   # touch when asked

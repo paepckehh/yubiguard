@@ -31,7 +31,8 @@
 
 > [!NOTE]
 > Module path: `paepcke.de/yubiguard`. The document describes the design as
-> implemented, including the parts that are still unverified on real hardware.
+> implemented and verified on a YubiKey 5 NFC with current firmware. Other
+> firmware versions and cards need the hardware test before they can be relied on.
 > The short version lives in [README.md](README.md).
 
 ## 📑 Table of contents
@@ -52,7 +53,7 @@
 - [Platform support](#-platform-support)
 - [Tests](#-tests)
 - [Known limits](#-known-limits)
-- [To confirm on hardware](#-to-confirm-on-hardware)
+- [To confirm on other firmware](#-to-confirm-on-other-firmware)
 
 ## 🎯 Design goals
 
@@ -557,10 +558,9 @@ from the default suite.
 
 ## ⚠️ Known limits
 
-- **Untested on hardware here.** No YubiKey was available while this was written.
-  The public documentation does not state what the card returns for an X25519 key
-  exchange. The `piv-go` library treats the answer as the shared secret. The
-  hardware test in `internal/yubikey` must pass before relying on it.
+- **Verified on a YubiKey 5 NFC.** Current firmware was tested and the card
+  returns the raw 32-byte shared secret for an X25519 key exchange. Older firmware
+  and other cards need the hardware test in `internal/yubikey` to pass first.
 - **The interface key is in memory.** It exists in the memory of the running
   tunnel from the one touch until the tunnel stops. Anything that reads that
   memory, or gets the owner to touch the card for a session it started, obtains
@@ -575,10 +575,19 @@ from the default suite.
   It gives the same tamper detection that a MAC with a card-bound key would give.
 - **Windows needs Wintun.** The driver ships inside the upstream module.
 
-## 🔬 To confirm on hardware
+## 🔬 To confirm on other firmware
+
+All of this is tested and confirmed on a YubiKey 5 NFC with current firmware. For
+other firmware versions and cards, confirm:
 
 - The card returns the raw 32-byte shared secret.
 - A stock server accepts the public key derived from it as a peer.
+
+Run the hardware test there:
+
+```bash
+go test -tags yubikey -run TestHardware -v ./internal/yubikey   # touch when asked
+```
 
 ---
 
