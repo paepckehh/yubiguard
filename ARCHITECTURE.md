@@ -62,7 +62,7 @@
 | 2 | Import upstream modules wherever possible | `device`, `conn` and `tun` are imported unchanged. |
 | 3 | Clone upstream only when there is no other way | One patch file of a few dozen lines adds a hook for the private key. Nothing else is copied. |
 | 4 | Private key derived from the YubiKey, never written to disk | The card holds an X25519 key that never leaves it. One touch per session derives the interface key from it. The key lives only in the memory of the running tunnel. |
-| 5 | Post-quantum storage | ML-KEM-768 for secrets that must exist off the card, `paepcke.de/sphincs` for integrity. |
+| 5 | Post-quantum storage | Hybrid ML-KEM-768 and AES-256-GCM for secrets that must exist off the card, `paepcke.de/sphincs` for integrity. |
 | 6 | `wg.conf` stays backward compatible | Only the `PrivateKey` value is replaced by a visible reference. |
 | 7 | Cross-platform, real TUN device | Linux first, macOS and Windows supported, BSD optional. |
 
@@ -279,8 +279,18 @@ later.
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Encryption | ML-KEM-768 from the Go standard library | It is a key encapsulation scheme. |
+| Encryption | ML-KEM-768 and AES-256-GCM, both from the Go standard library | Hybrid encryption. ML-KEM-768 establishes the key, AES-256-GCM encrypts the secrets with it. |
 | Integrity | `paepcke.de/sphincs` | It is a signature scheme. It cannot encrypt. |
+
+The two encryption schemes form one hybrid construction. ML-KEM-768 is a key
+encapsulation scheme and cannot encrypt the secrets itself. It wraps a fresh 32-byte
+shared secret, and that secret is the AES-256-GCM key. Neither works alone:
+without the ML-KEM shared secret there is no AES key, and without AES-GCM the
+secrets are not encrypted.
+
+This is hybrid in the sense of key encapsulation plus symmetric cipher. It is not a
+key exchange that combines a classical and a post-quantum scheme. The AES key is
+the ML-KEM shared secret alone, with no second key mixed in.
 
 The interface private key is not encrypted and not stored. It is derived at
 start-up and exists only in the memory of a running tunnel.
@@ -377,7 +387,9 @@ flowchart LR
 
 ## 🔐 Sealed store
 
-The store lives next to the config as `<config>.secrets` with mode `0600`.
+The store lives next to the config as `<config>.secrets` with mode `0600`. Its
+secrets are protected by hybrid encryption: ML-KEM-768 establishes the key and
+AES-256-GCM encrypts the secrets with it.
 
 ```mermaid
 flowchart TD
@@ -385,7 +397,7 @@ flowchart TD
     H --> K[ML-KEM-768 seed]
     H --> G[sphincs seed]
     K --> E[ML-KEM-768 encapsulation]
-    E --> A[AES-256-GCM]
+    E -->|shared secret is the key| A[AES-256-GCM]
     P[JSON map: peer public key to preshared key] --> A
     A --> R[store record]
     R --> D[SHA3-512 digest]
@@ -404,7 +416,9 @@ flowchart TD
 | 1140 | variable | AES-256-GCM ciphertext and tag |
 | last | 41000 | sphincs signature |
 
-- The AES key is the ML-KEM shared secret.
+- ML-KEM-768 and AES-256-GCM work as a hybrid pair. ML-KEM-768 transports a fresh
+  32-byte shared secret. That secret is the AES key, and AES-GCM encrypts the
+  secrets with it.
 - The sealed bytes are associated data of the AES-GCM record, so a store cannot
   be moved to another card.
 - The signature covers every byte before it.

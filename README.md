@@ -54,7 +54,9 @@ it for the session; later handshakes need no touch.
 <td width="33%" align="center">
 
 ### 🧊 Secrets
-Optional preshared keys are sealed with ML-KEM-768. Opening them needs the card.
+Optional preshared keys are sealed with hybrid encryption. ML-KEM-768
+establishes the key, AES-256-GCM encrypts the secrets with it. Opening them
+needs the card.
 
 </td>
 <td width="33%" align="center">
