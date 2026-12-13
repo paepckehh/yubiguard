@@ -109,17 +109,53 @@
     <text x="640" y="452" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#e2e8f0">Key held in memory only</text>
     <text x="640" y="471" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#94a3b8">cleared when the tunnel stops</text>
 
-    <!-- go: the program that carries the key in memory -->
-    <g>
-      <ellipse cx="866" cy="330" rx="46" ry="38" fill="#5dc9e2" opacity=".95" stroke="#e0f7fb" stroke-width="2"/>
-      <path d="M826 306q-14-26 11-26 10 0 14 12M906 306q14-26-11-26-10 0-14 12" fill="#5dc9e2"/>
-      <ellipse cx="842" cy="264" rx="13" ry="18" fill="#ffffff" transform="rotate(-8 842 264)"/>
-      <ellipse cx="880" cy="260" rx="13" ry="18" fill="#ffffff" transform="rotate(8 880 260)"/>
-      <circle cx="846" cy="268" r="5" fill="#1e293b"/>
-      <circle cx="878" cy="264" r="5" fill="#1e293b"/>
-      <ellipse cx="862" cy="288" rx="8" ry="5" fill="#1e293b"/>
+    <!-- go: the program that carries the key in memory, standing on the wire -->
+    <g transform="translate(856 326) scale(.82)">
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" keyTimes="0;.5;1" calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1" dur="4.5s" repeatCount="indefinite"/>
+        <g stroke="#0e7490" stroke-width="2.6" stroke-linejoin="round">
+          <circle cx="-25" cy="-118" r="10.5" fill="#f9a8d4"/>
+          <circle cx="25" cy="-118" r="10.5" fill="#f9a8d4"/>
+          <ellipse cx="-14" cy="2" rx="12" ry="5" fill="#0e7490"/>
+          <ellipse cx="14" cy="2" rx="12" ry="5" fill="#0e7490"/>
+          <path d="M-34-74Q-42-128 0-128Q42-128 34-74L40-20Q40 0 20 0H-20Q-40 0-40-20Z" fill="#5dc9e2"/>
+        </g>
+        <ellipse cx="0" cy="-22" rx="22" ry="17" fill="#d4f4fb"/>
+        <g fill="none" stroke-linecap="round">
+          <path d="M-32-54Q-33-42-17-43" stroke="#0e7490" stroke-width="12"/>
+          <path d="M32-54Q33-42 17-43" stroke="#0e7490" stroke-width="12"/>
+          <path d="M-32-54Q-33-42-17-43" stroke="#5dc9e2" stroke-width="6.5"/>
+          <path d="M32-54Q33-42 17-43" stroke="#5dc9e2" stroke-width="6.5"/>
+        </g>
+        <ellipse cx="-4" cy="-43" rx="28" ry="13" fill="#4ade80" opacity=".16" filter="url(#soft)"/>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M-20-43H12M11-43V-36M17-43V-39" stroke="#8a6410" stroke-width="7"/>
+          <circle cx="-25" cy="-43" r="5" stroke="#8a6410" stroke-width="7"/>
+          <path d="M-20-43H12M11-43V-36M17-43V-39" stroke="#fde68a" stroke-width="3.2"/>
+          <circle cx="-25" cy="-43" r="5" stroke="#fde68a" stroke-width="3.2"/>
+        </g>
+        <circle cx="-16" cy="-43" r="5.5" fill="#5dc9e2" stroke="#0e7490" stroke-width="2.4"/>
+        <circle cx="16" cy="-43" r="5.5" fill="#5dc9e2" stroke="#0e7490" stroke-width="2.4"/>
+        <ellipse cx="0" cy="-75" rx="14" ry="11" fill="#d4f4fb"/>
+        <g stroke="#0e7490" stroke-width="2.4">
+          <ellipse cx="-12" cy="-90" rx="8.5" ry="12" fill="#ffffff">
+            <animate attributeName="ry" values="12;12;1.6;12" keyTimes="0;.9;.93;1" dur="5s" repeatCount="indefinite"/>
+          </ellipse>
+          <ellipse cx="12" cy="-90" rx="8.5" ry="12" fill="#ffffff">
+            <animate attributeName="ry" values="12;12;1.6;12" keyTimes="0;.9;.93;1" dur="6.2s" repeatCount="indefinite"/>
+          </ellipse>
+        </g>
+        <circle cx="-11.5" cy="-85" r="3.2" fill="#1f2937" stroke="none">
+          <animate attributeName="opacity" values="1;1;0;1" keyTimes="0;.9;.93;1" dur="5s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="11.5" cy="-85" r="3.2" fill="#1f2937" stroke="none">
+          <animate attributeName="opacity" values="1;1;0;1" keyTimes="0;.9;.93;1" dur="6.2s" repeatCount="indefinite"/>
+        </circle>
+        <ellipse cx="0" cy="-79" rx="5.6" ry="3.8" fill="#0e7490" stroke="none"/>
+        <path d="M-5-74H0V-60H-5Z M0-74H5V-60H0Z" fill="#ffffff" stroke="#0e7490" stroke-width="2" stroke-linejoin="round"/>
+      </g>
     </g>
-    <text x="866" y="398" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#5dc9e2">yubiguard</text>
+    <text x="856" y="398" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#5dc9e2">yubiguard</text>
 
     <!-- stock WireGuard server -->
     <g>
