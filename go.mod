@@ -3,10 +3,10 @@ module paepcke.de/yubiguard
 go 1.27.4
 
 require (
-	github.com/go-piv/piv-go/v2 v2.6.0
 	github.com/vishvananda/netlink v1.3.1
 	golang.org/x/term v0.49.0
 	golang.zx2c4.com/wireguard v0.0.0-20261024220952-b3bc704ef0ee
+	paepcke.de/pcscid v0.1.1
 	paepcke.de/sphincs v0.1.41
 )
 

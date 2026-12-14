@@ -178,8 +178,8 @@ make race     # the suite under the race detector
 
 ## 📄 License
 
-Bundled dependencies keep their licenses: `wireguard-go` (MIT), `piv-go`
-(Apache-2.0), `netlink` (Apache-2.0), `sphincs` (BSD-3-Clause).
+Bundled dependencies keep their licenses: `wireguard-go` (MIT), `pcscid`
+(MIT), `netlink` (Apache-2.0), `sphincs` (BSD-3-Clause).
 
 ---
 

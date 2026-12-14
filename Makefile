@@ -34,10 +34,9 @@ test: vendor
 race: vendor
 	go test -mod=vendor -race -count=1 -timeout 300s -parallel $$(nproc) -p $$(nproc) ./...
 
-# Windows builds from any machine. macOS and FreeBSD need cgo and a compiler
-# for that platform, so they are built on that platform with the normal build.
+# Nothing needs cgo, so every platform builds from any machine.
 cross: vendor
-	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -mod=vendor -o /dev/null ./cmd/$(PROJECT)
+	for os in windows darwin freebsd; do GOOS=$$os GOARCH=amd64 CGO_ENABLED=0 go build -mod=vendor -o /dev/null ./cmd/$(PROJECT) || exit 1; done
 
 update:
 	git pull
@@ -53,7 +52,7 @@ clean:
 deps:
 	rm -rf go.mod go.sum
 	go mod init paepcke.de/$(PROJECT)
-	go get golang.zx2c4.com/wireguard github.com/go-piv/piv-go/v2 paepcke.de/sphincs \
+	go get golang.zx2c4.com/wireguard paepcke.de/pcscid paepcke.de/sphincs \
 		github.com/vishvananda/netlink golang.org/x/term
 	go mod tidy
 

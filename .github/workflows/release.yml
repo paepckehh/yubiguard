@@ -29,9 +29,6 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Install PC/SC headers
-        run: sudo apt-get update && sudo apt-get install -y libpcsclite-dev
-
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
         with:
@@ -65,12 +62,9 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Install PC/SC headers
-        run: sudo apt-get update && sudo apt-get install -y libpcsclite-dev
-
       - name: Build
         env:
-          CGO_ENABLED: "1"
+          CGO_ENABLED: "0"
           VERSION: ${{ github.ref_name }}
         run: |
           set -euo pipefail

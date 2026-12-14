@@ -505,7 +505,7 @@ flowchart TD
     TN --> NL[github.com/vishvananda/netlink on Linux]
 ```
 
-Dependencies: `golang.zx2c4.com/wireguard`, `github.com/go-piv/piv-go/v2`,
+Dependencies: `golang.zx2c4.com/wireguard`, `paepcke.de/pcscid`,
 `paepcke.de/sphincs`, `github.com/vishvananda/netlink`, `golang.org/x/term`.
 
 ## 🌍 Platform support
@@ -523,10 +523,12 @@ flowchart LR
 | --- | --- | --- | --- |
 | Linux | Yes | Yes | Built and unit tested. |
 | Windows | Yes, needs Wintun | Yes | Builds from any machine. Not run. |
-| macOS | Yes | Yes | Not compiled: the build needs cgo and an Apple toolchain. |
-| BSD | Yes | Addresses and routes only | Optional. Not compiled, same reason as macOS. The session key cannot be locked in RAM there. |
+| macOS | Yes | Yes | Builds without cgo, since the card is reached through `pcscd`. Not run. |
+| BSD | Yes | Addresses and routes only | Optional. Not compiled. The session key cannot be locked in RAM there. |
 
-The card is reached through PC/SC. On Linux that needs `libpcsclite` and CGO.
+The card is reached through PC/SC. The client speaks to the local `pcscd`
+over its socket itself, so the build needs neither cgo nor `libpcsclite`. The
+`pcscd` daemon has to be running where the key is used.
 
 ## 🧪 Tests
 
