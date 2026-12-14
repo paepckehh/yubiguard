@@ -1,0 +1,33 @@
+package main
+
+import (
+	"encoding/base64"
+	"testing"
+
+	"golang.zx2c4.com/wireguard/device"
+	"paepcke.de/yubiguard/internal/config"
+)
+
+func TestApplySealed(t *testing.T) {
+	t.Parallel()
+	peer := device.NoisePublicKey{7}
+	name := base64.StdEncoding.EncodeToString(peer[:])
+	cfg := &config.Config{Peers: []config.Peer{{PublicKey: peer, SealedPSK: true}}}
+	want := [32]byte{9}
+	if err := applySealed(cfg, map[string][32]byte{name: want}); err != nil || cfg.Peers[0].PresharedKey != device.NoisePresharedKey(want) {
+		t.Errorf("err = %v, psk = %x", err, cfg.Peers[0].PresharedKey)
+	}
+	cfg.Peers[0].PresharedKey = device.NoisePresharedKey{}
+	if err := applySealed(cfg, map[string][32]byte{}); err == nil {
+		t.Error("a peer marked sealed got the all-zero key without an error")
+	}
+}
+
+func TestParsePINFlag(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"run", "seal", "enroll"} {
+		if _, err := parse(name, []string{"-config", "wg0.conf", "-pin"}); err == nil {
+			t.Errorf("%s: -pin accepted without a terminal", name)
+		}
+	}
+}

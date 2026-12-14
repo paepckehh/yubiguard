@@ -91,8 +91,24 @@ type Card struct {
 	pub    [32]byte
 }
 
-// Open connects to the first YubiKey it finds. An empty pin means no PIN.
+// Open connects to the first YubiKey it finds and reads its key slot. An empty
+// pin means no PIN.
 func Open(pin string) (*Card, error) {
+	c, err := connect(pin)
+	if err != nil {
+		return nil, err
+	}
+	c.pub, c.policy, err = slotPublicKey(c.card)
+	if err != nil {
+		c.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
+// connect opens the PIV application of the first YubiKey it finds. The key slot
+// is not read, so it also reaches a card whose slot is still empty.
+func connect(pin string) (*Card, error) {
 	client, err := pcsc.New("", nil)
 	if err != nil {
 		return nil, fmt.Errorf("connecting to the smart card daemon: %w", err)
@@ -114,13 +130,7 @@ func Open(pin string) (*Card, error) {
 			card.Disconnect(pcsc.LeaveCard)
 			continue
 		}
-		c := &Card{client: client, card: card, pin: pin, unplug: func() error { return card.Disconnect(pcsc.LeaveCard) }}
-		c.pub, c.policy, err = slotPublicKey(card)
-		if err != nil {
-			c.Close()
-			return nil, err
-		}
-		return c, nil
+		return &Card{client: client, card: card, pin: pin, unplug: func() error { return card.Disconnect(pcsc.LeaveCard) }}, nil
 	}
 	client.Close()
 	return nil, ErrNoCard
@@ -190,7 +200,7 @@ func verifyPIN(tx transmitter, pin string) error {
 // Generate creates a new X25519 key on the card and returns its public key. It
 // overwrites whatever the slot held before. Every later use needs a touch.
 func Generate(pin string) ([32]byte, error) {
-	yk, err := Open("")
+	yk, err := connect("")
 	if err != nil {
 		return [32]byte{}, err
 	}
@@ -271,7 +281,7 @@ func authenticateManagement(tx transmitter, key []byte) error {
 	if err != nil {
 		return fmt.Errorf("management key challenge: %w", err)
 	}
-	if !bytes.Equal(resp[:4], []byte{0x7c, challengeLength + 2, 0x80, challengeLength}) || len(resp) != 4+int(challengeLength) {
+	if len(resp) != 4+int(challengeLength) || !bytes.Equal(resp[:4], []byte{0x7c, challengeLength + 2, 0x80, challengeLength}) {
 		return errors.New("invalid management key challenge")
 	}
 	var block cipher.Block
@@ -298,7 +308,7 @@ func authenticateManagement(tx transmitter, key []byte) error {
 	if err != nil {
 		return fmt.Errorf("management key challenge response: %w", err)
 	}
-	if !bytes.Equal(resp[:4], []byte{0x7c, challengeLength + 2, 0x82, challengeLength}) || len(resp) != 4+int(challengeLength) {
+	if len(resp) != 4+int(challengeLength) || !bytes.Equal(resp[:4], []byte{0x7c, challengeLength + 2, 0x82, challengeLength}) {
 		return errors.New("invalid management key challenge response")
 	}
 	if !bytes.Equal(resp[4:4+int(challengeLength)], response) {

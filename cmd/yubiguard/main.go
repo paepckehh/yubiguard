@@ -50,8 +50,8 @@ func usage() error {
 	_, err := fmt.Fprintln(os.Stderr, strings.TrimLeft(`
 Usage:
   yubiguard enroll -config wg0.conf [-force] [-pin]
-  yubiguard seal   -config wg0.conf   move preshared keys into the sealed store
-  yubiguard run    -config wg0.conf [-verbose]
+  yubiguard seal   -config wg0.conf [-pin]   move preshared keys into the sealed store
+  yubiguard run    -config wg0.conf [-verbose] [-pin]
   yubiguard version
 
 enroll derives the WireGuard key from a key on the YubiKey (touch the key twice)
@@ -67,6 +67,7 @@ type flags struct {
 	config  string
 	force   bool
 	withPIN bool
+	pin     string
 	verbose bool
 }
 
@@ -78,8 +79,8 @@ func parse(name string, args []string) (flags, error) {
 	fs.StringVar(&f.config, "config", "", "WireGuard config file")
 	if name == "enroll" {
 		fs.BoolVar(&f.force, "force", false, "overwrite a key that already exists on the YubiKey")
-		fs.BoolVar(&f.withPIN, "pin", false, "protect the key with a PIN in addition to the touch")
 	}
+	fs.BoolVar(&f.withPIN, "pin", false, "unlock the key with a PIN as well as the touch")
 	if name == "run" {
 		fs.BoolVar(&f.verbose, "verbose", false, "log WireGuard handshake activity")
 	}
@@ -88,6 +89,16 @@ func parse(name string, args []string) (flags, error) {
 	}
 	if f.config == "" {
 		return f, errors.New("the -config flag is required")
+	}
+	if f.withPIN {
+		pin, err := promptPIN()
+		if err != nil {
+			return f, err
+		}
+		f.pin = pin
+		if f.pin == "" {
+			return f, errors.New("the -pin flag needs a PIN")
+		}
 	}
 	return f, nil
 }

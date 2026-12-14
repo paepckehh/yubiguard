@@ -89,10 +89,21 @@ func Parse(path string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parse(path, string(data))
+	return parse(path, string(data), true)
 }
 
-func parse(path, data string) (*Config, error) {
+// ParseForEnroll reads a config whose PrivateKey may still be any value, because
+// enroll replaces it with the card reference. A card reference that is present
+// must be well formed.
+func ParseForEnroll(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return parse(path, string(data), false)
+}
+
+func parse(path, data string, needKeyRef bool) (*Config, error) {
 	cfg := &Config{Path: path, MTU: DefaultMTU}
 	section := ""
 	sc := bufio.NewScanner(strings.NewReader(data))
@@ -122,7 +133,7 @@ func parse(path, data string) (*Config, error) {
 	if err := sc.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	if err := cfg.build(); err != nil {
+	if err := cfg.build(); err != nil && (needKeyRef || !errors.Is(err, ErrNoKeyRef)) {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return cfg, nil
@@ -131,11 +142,12 @@ func parse(path, data string) (*Config, error) {
 // build derives the typed fields from the entries.
 func (cfg *Config) build() error {
 	var peer *Peer
+	var keyErr error
 	for _, e := range cfg.Entries {
 		switch {
 		case e.Section == "Interface" && e.Key == "PrivateKey":
 			if err := cfg.setCardKey(e.Value); err != nil {
-				return fmt.Errorf("line %d: %w", e.Line, err)
+				keyErr = fmt.Errorf("line %d: %w", e.Line, err)
 			}
 		case e.Section == "Interface" && e.Key == "Address":
 			cfg.Address = append(cfg.Address, e.Value)
@@ -170,10 +182,7 @@ func (cfg *Config) build() error {
 	if len(cfg.Peers) == 0 {
 		return errors.New("no [Peer] section")
 	}
-	if cfg.CardPublicKey == ([32]byte{}) {
-		return ErrNoKeyRef
-	}
-	return nil
+	return keyErr
 }
 
 func (cfg *Config) setCardKey(value string) error {

@@ -179,3 +179,23 @@ func TestAuthenticateManagement(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestAuthenticateManagementRejectsShortResponse(t *testing.T) {
+	t.Parallel()
+	f := &fakeCard{rules: []rule{
+		{apdu: []byte{0xf7}, resp: []byte{0x01, 0x01, 0x03, 0x90, 0x00}},
+		{apdu: []byte{0x87}, resp: []byte{0x90, 0x00}},
+	}}
+	if err := authenticateManagement(f, defaultManagementKey); err == nil {
+		t.Error("expected an error for an empty challenge")
+	}
+}
+
+func TestPINProtectedSlotNeedsPIN(t *testing.T) {
+	t.Parallel()
+	f := &fakeCard{rules: []rule{{apdu: []byte{0x87}, resp: []byte{0x90, 0x00}}}}
+	c := &Card{card: f, pin: "", policy: 0x03}
+	if _, err := c.SharedSecret([32]byte{}); err == nil {
+		t.Error("expected an error without a PIN")
+	}
+}

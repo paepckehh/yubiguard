@@ -25,7 +25,7 @@ func seal(args []string) error {
 	if len(cfg.PlainPSKs()) == 0 {
 		return errors.New("the config holds no plaintext preshared key to seal")
 	}
-	card, err := yubikey.Open("")
+	card, err := yubikey.Open(f.pin)
 	if err != nil {
 		return err
 	}

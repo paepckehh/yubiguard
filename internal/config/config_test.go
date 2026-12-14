@@ -128,3 +128,20 @@ func TestPlainPSKs(t *testing.T) {
 		})
 	}
 }
+
+// Enroll replaces the PrivateKey of a stock config, so that file has to parse.
+func TestParseForEnroll(t *testing.T) {
+	t.Parallel()
+	body := "[Interface]\nPrivateKey = " + peerKey() + "\n[Peer]\nPublicKey = " + peerKey() + "\n"
+	if _, err := parseBody(t, body); !errors.Is(err, ErrNoKeyRef) {
+		t.Errorf("Parse err = %v, want %v", err, ErrNoKeyRef)
+	}
+	path := filepath.Join(t.TempDir(), "wg0.conf")
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := ParseForEnroll(path)
+	if err != nil || cfg.CardPublicKey != ([32]byte{}) || len(cfg.Peers) != 1 {
+		t.Errorf("ParseForEnroll cfg = %+v, err = %v", cfg, err)
+	}
+}

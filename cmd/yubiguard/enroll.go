@@ -18,7 +18,7 @@ func enroll(args []string) error {
 	if err != nil {
 		return err
 	}
-	cfg, err := config.Parse(f.config)
+	cfg, err := config.ParseForEnroll(f.config)
 	if err != nil {
 		return err
 	}
@@ -37,7 +37,7 @@ func enroll(args []string) error {
 	if err != nil {
 		return err
 	}
-	card, err := yubikey.Open("")
+	card, err := yubikey.Open(pin)
 	if err != nil {
 		return err
 	}

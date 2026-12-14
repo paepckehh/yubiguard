@@ -28,7 +28,7 @@ func start(args []string) error {
 	if err != nil {
 		return err
 	}
-	card, err := yubikey.Open("")
+	card, err := yubikey.Open(f.pin)
 	if err != nil {
 		return err
 	}
@@ -50,11 +50,8 @@ func start(args []string) error {
 		if err != nil {
 			return err
 		}
-		for i := range cfg.Peers {
-			if cfg.Peers[i].SealedPSK {
-				name := base64.StdEncoding.EncodeToString(cfg.Peers[i].PublicKey[:])
-				cfg.Peers[i].PresharedKey = device.NoisePresharedKey(secrets[name])
-			}
+		if err := applySealed(cfg, secrets); err != nil {
+			return err
 		}
 	}
 	tun, err := tunnel.New(cfg, session, f.verbose)
@@ -70,6 +67,22 @@ func start(args []string) error {
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	<-signals
+	return nil
+}
+
+// applySealed hands every peer marked sealed its preshared key from the store.
+func applySealed(cfg *config.Config, secrets map[string][32]byte) error {
+	for i := range cfg.Peers {
+		if !cfg.Peers[i].SealedPSK {
+			continue
+		}
+		name := base64.StdEncoding.EncodeToString(cfg.Peers[i].PublicKey[:])
+		psk, ok := secrets[name]
+		if !ok {
+			return fmt.Errorf("the sealed store holds no preshared key for peer %s, run seal again", name)
+		}
+		cfg.Peers[i].PresharedKey = device.NoisePresharedKey(psk)
+	}
 	return nil
 }
 
