@@ -101,6 +101,9 @@ yubiguard seal   -config wg0.conf      # only if the file holds a plaintext pres
 sudo yubiguard run -config wg0.conf     # touch the key once per session
 ```
 
+Several YubiKeys may be plugged in at the same time. The commands list them and
+use the one whose key the config names; `enroll` asks which one to use.
+
 The config file keeps its normal shape. One line changes:
 
 ```ini

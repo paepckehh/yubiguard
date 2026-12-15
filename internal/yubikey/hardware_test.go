@@ -15,11 +15,11 @@ import (
 //
 //	go test -tags yubikey ./internal/yubikey -run TestHardware -v
 func TestHardwareX25519(t *testing.T) {
-	pub, err := Generate("")
+	pub, err := Generate("", "")
 	if err != nil {
 		t.Fatalf("generating the key on the card: %v", err)
 	}
-	card, err := Open("")
+	card, err := Open("", "")
 	if err != nil {
 		t.Fatalf("opening the card: %v", err)
 	}

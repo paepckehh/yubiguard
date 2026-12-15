@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"os"
 
 	"paepcke.de/yubiguard/internal/config"
 	"paepcke.de/yubiguard/internal/yubikey"
@@ -36,11 +37,15 @@ func enroll(args []string) error {
 			return err
 		}
 	}
-	pub, err := yubikey.Generate(pin)
+	info, err := chooseCard(cfg.CardPublicKey, os.Stdin)
 	if err != nil {
 		return err
 	}
-	card, err := yubikey.Open(pin)
+	pub, err := yubikey.Generate(pin, info.Reader)
+	if err != nil {
+		return err
+	}
+	card, err := yubikey.Open(pin, info.Reader)
 	if err != nil {
 		return err
 	}

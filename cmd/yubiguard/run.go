@@ -28,7 +28,11 @@ func start(args []string) error {
 	if err != nil {
 		return err
 	}
-	card, err := yubikey.Open(f.pin)
+	info, err := chooseCard(cfg.CardPublicKey, os.Stdin)
+	if err != nil {
+		return err
+	}
+	card, err := yubikey.Open(f.pin, info.Reader)
 	if err != nil {
 		return err
 	}

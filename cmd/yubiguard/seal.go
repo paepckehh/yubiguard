@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"os"
 
 	"paepcke.de/yubiguard/internal/config"
 	"paepcke.de/yubiguard/internal/store"
@@ -25,7 +26,11 @@ func seal(args []string) error {
 	if len(cfg.PlainPSKs()) == 0 {
 		return errors.New("the config holds no plaintext preshared key to seal")
 	}
-	card, err := yubikey.Open(f.pin)
+	info, err := chooseCard(cfg.CardPublicKey, os.Stdin)
+	if err != nil {
+		return err
+	}
+	card, err := yubikey.Open(f.pin, info.Reader)
 	if err != nil {
 		return err
 	}

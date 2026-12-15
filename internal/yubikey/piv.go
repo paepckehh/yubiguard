@@ -22,6 +22,14 @@ const Slot = 0x9d
 // ErrNoCard means no YubiKey could be opened.
 var ErrNoCard = errors.New("no YubiKey found")
 
+// CardInfo names one YubiKey that is present.
+type CardInfo struct {
+	// Reader is the name of the smart card reader the card sits in.
+	Reader string
+	// PublicKey is the key of the slot. It is zero while the slot holds no key.
+	PublicKey [32]byte
+}
+
 // defaultManagementKey is the factory value every YubiKey ships with.
 var defaultManagementKey = bytes.Repeat([]byte{1, 2, 3, 4, 5, 6, 7, 8}, 3)
 
@@ -91,10 +99,40 @@ type Card struct {
 	pub    [32]byte
 }
 
-// Open connects to the first YubiKey it finds and reads its key slot. An empty
-// pin means no PIN.
-func Open(pin string) (*Card, error) {
-	c, err := connect(pin)
+// Inventory lists every YubiKey that is present, in the order of its readers.
+func Inventory() ([]CardInfo, error) {
+	client, names, err := scan()
+	if err != nil {
+		return nil, err
+	}
+	defer client.Close()
+	var cards []CardInfo
+	for _, name := range names {
+		card, err := client.Connect(name, pcsc.ProtocolAny)
+		if err != nil {
+			continue
+		}
+		info := CardInfo{Reader: name}
+		_, err = send(card, 0xa4, 0x04, 0x00, aidPIV)
+		if err == nil {
+			info.PublicKey, _, _ = slotPublicKey(card)
+		}
+		card.Disconnect(pcsc.LeaveCard)
+		if err == nil {
+			cards = append(cards, info)
+		}
+	}
+	if len(cards) == 0 {
+		return nil, ErrNoCard
+	}
+	return cards, nil
+}
+
+// Open connects to the YubiKey in the named reader, or in the first one that
+// holds a YubiKey when the name is empty, and reads its key slot. An empty pin
+// means no PIN.
+func Open(pin, reader string) (*Card, error) {
+	c, err := connect(pin, reader)
 	if err != nil {
 		return nil, err
 	}
@@ -106,23 +144,19 @@ func Open(pin string) (*Card, error) {
 	return c, nil
 }
 
-// connect opens the PIV application of the first YubiKey it finds. The key slot
-// is not read, so it also reaches a card whose slot is still empty.
-func connect(pin string) (*Card, error) {
-	client, err := pcsc.New("", nil)
+// connect opens the PIV application of the YubiKey in the named reader, or of
+// the first one it finds when the name is empty. The key slot is not read, so it
+// also reaches a card whose slot is still empty.
+func connect(pin, reader string) (*Card, error) {
+	client, names, err := scan()
 	if err != nil {
-		return nil, fmt.Errorf("connecting to the smart card daemon: %w", err)
+		return nil, err
 	}
-	states, err := client.States()
-	if err != nil {
-		client.Close()
-		return nil, fmt.Errorf("listing smart cards: %w", err)
-	}
-	for _, state := range states {
-		if state.State&pcsc.ReaderPresent == 0 {
+	for _, name := range names {
+		if reader != "" && name != reader {
 			continue
 		}
-		card, err := client.Connect(state.Reader, pcsc.ProtocolAny)
+		card, err := client.Connect(name, pcsc.ProtocolAny)
 		if err != nil {
 			continue
 		}
@@ -134,6 +168,26 @@ func connect(pin string) (*Card, error) {
 	}
 	client.Close()
 	return nil, ErrNoCard
+}
+
+// scan connects to the smart card daemon and lists the readers that hold a card.
+func scan() (*pcsc.Client, []string, error) {
+	client, err := pcsc.New("", nil)
+	if err != nil {
+		return nil, nil, fmt.Errorf("connecting to the smart card daemon: %w", err)
+	}
+	states, err := client.States()
+	if err != nil {
+		client.Close()
+		return nil, nil, fmt.Errorf("listing smart cards: %w", err)
+	}
+	var names []string
+	for _, state := range states {
+		if state.State&pcsc.ReaderPresent != 0 {
+			names = append(names, state.Reader)
+		}
+	}
+	return client, names, nil
 }
 
 // Close releases the card.
@@ -197,10 +251,10 @@ func verifyPIN(tx transmitter, pin string) error {
 	return nil
 }
 
-// Generate creates a new X25519 key on the card and returns its public key. It
-// overwrites whatever the slot held before. Every later use needs a touch.
-func Generate(pin string) ([32]byte, error) {
-	yk, err := connect("")
+// Generate creates a new X25519 key on the card in the named reader and returns
+// its public key. It overwrites whatever the slot held before. Every later use needs a touch.
+func Generate(pin, reader string) ([32]byte, error) {
+	yk, err := connect("", reader)
 	if err != nil {
 		return [32]byte{}, err
 	}
