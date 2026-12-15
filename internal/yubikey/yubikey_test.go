@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"crypto/ecdh"
 	"crypto/rand"
+	"crypto/sha256"
+	"fmt"
 	"testing"
 )
 
@@ -59,9 +61,20 @@ func TestSoftwareRejectsZeroOutput(t *testing.T) {
 	}
 }
 
-func TestLabelPointIsFixed(t *testing.T) {
+// A card rejects a peer key that is not a point on Curve25519 with 6a80 and
+// never asks for a touch, so the label point has to be one. The plain hash it
+// was derived from before is not.
+func TestLabelPointIsOnCurve(t *testing.T) {
 	t.Parallel()
-	if labelPoint() != labelPoint() {
-		t.Fatal("label point is not deterministic")
+	if got := fmt.Sprintf("%x", labelPoint()); got != "35c48e8ba43f3c83fd56ecef6aef2df037d23fdc57e352dba9d99d2479961d67" {
+		t.Errorf("label point = %s", got)
+	}
+	point := labelPoint()
+	if !onCurve(point) {
+		t.Error("label point is not a point on Curve25519")
+	}
+plain := sha256.Sum256([]byte("yubiguard/v1/seed-point"))
+	if onCurve(plain) {
+		t.Error("the curve check accepted the hash that the card rejects")
 	}
 }

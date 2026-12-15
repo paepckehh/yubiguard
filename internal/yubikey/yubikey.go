@@ -11,6 +11,8 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"errors"
+	"math/big"
+	"slices"
 )
 
 // Key is a static WireGuard key whose private part lives on a hardware token.
@@ -46,11 +48,40 @@ var (
 	ErrWrongCard = errors.New("the YubiKey holds a different key than the config names")
 )
 
-// labelPoint is a fixed public key with no known private counterpart. A key
-// exchange with it yields the card specific root of the session key and of the
-// sealed store.
+// labelPoint is a fixed public key with no known private counterpart, the first
+// hash in a row that is a real point on the curve. A key exchange with it yields
+// the card specific root of the session key and of the sealed store.
 func labelPoint() [32]byte {
-	return sha256.Sum256([]byte("yubiguard/v1/seed-point"))
+	for counter := 0; ; counter++ {
+		point := sha256.Sum256(append([]byte("yubiguard/v1/seed-point"), byte(counter)))
+		if onCurve(point) {
+			return point
+		}
+	}
+}
+
+var curve25519Prime = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 255), big.NewInt(19))
+
+// onCurve reports whether a peer key is a point on Curve25519. A card rejects
+// any other key with 6a80 before it asks for a touch, while Go's X25519 accepts it.
+func onCurve(peer [32]byte) bool {
+	encoded := append([]byte(nil), peer[:]...)
+	slices.Reverse(encoded) // X25519 keys are encoded little-endian
+	u := new(big.Int).SetBytes(encoded)
+	if u.Cmp(curve25519Prime) >= 0 {
+		return false
+	}
+	uSquared := new(big.Int).Exp(u, big.NewInt(2), curve25519Prime)
+	// A point with the coordinate u exists when v^2 = u^3 + 486662u^2 + u has a
+	// solution, that is, when the right side is a square.
+	right := new(big.Int).Mul(uSquared, u)
+	right.Add(right, new(big.Int).Mul(big.NewInt(486662), uSquared))
+	right.Add(right, u)
+	right.Mod(right, curve25519Prime)
+	if right.Sign() == 0 {
+		return false
+	}
+	return new(big.Int).Exp(right, new(big.Int).Rsh(curve25519Prime, 1), curve25519Prime).Cmp(big.NewInt(1)) == 0
 }
 
 // Software is a Key that keeps its private key in memory. It is used by unit
