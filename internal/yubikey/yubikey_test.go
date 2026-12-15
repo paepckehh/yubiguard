@@ -73,7 +73,7 @@ func TestLabelPointIsOnCurve(t *testing.T) {
 	if !onCurve(point) {
 		t.Error("label point is not a point on Curve25519")
 	}
-plain := sha256.Sum256([]byte("yubiguard/v1/seed-point"))
+	plain := sha256.Sum256([]byte("yubiguard/v1/seed-point"))
 	if onCurve(plain) {
 		t.Error("the curve check accepted the hash that the card rejects")
 	}
