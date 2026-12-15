@@ -22,6 +22,9 @@ func enroll(args []string) error {
 	if err != nil {
 		return err
 	}
+	if len(cfg.Find("Interface", "PrivateKey")) == 0 {
+		return errors.New("the config has no PrivateKey line to replace")
+	}
 	if cfg.CardPublicKey != ([32]byte{}) {
 		if !f.force {
 			return errors.New("the config already refers to a key on a YubiKey, use -force to replace it")
@@ -51,7 +54,7 @@ func enroll(args []string) error {
 	iface := session.PublicKey()
 	fmt.Printf("PublicKey: %s\n", base64.StdEncoding.EncodeToString(iface[:]))
 
-	line := 0
+	var line int
 	for _, e := range cfg.Entries {
 		if e.Section == "Interface" && e.Key == "PrivateKey" {
 			line = e.Line

@@ -39,28 +39,64 @@ func seal(args []string) error {
 		return err
 	}
 
-	// Walk the entries so that each key is tied to the line it was read from.
-	peer := -1
-	secrets := map[string][32]byte{}
-	var changes []config.Change
-	for _, e := range cfg.Entries {
-		switch {
-		case e.Section != "Peer":
-			continue
-		case e.Key == "PublicKey":
-			peer++
-		case e.Key == "PresharedKey" && peer >= 0:
-			p := cfg.Peers[peer]
-			secrets[base64.StdEncoding.EncodeToString(p.PublicKey[:])] = [32]byte(p.PlainPSK)
-			changes = append(changes, config.Change{Line: e.Line, Value: config.SealedPSK})
+	// A PresharedKey line may come before the PublicKey of its peer, so the
+	// key is stored once the peer is known. Keys that are sealed already keep
+	// their store entry, so a later seal that adds a peer does not drop them.
+	path := config.StoreFile(f.config)
+	secrets, changes := sealPlan(cfg)
+	if old, err := store.Open(path, cfg.CardPublicKey, seeds); err == nil {
+		for name, psk := range old {
+			if _, plain := secrets[name]; !plain {
+				secrets[name] = psk
+			}
 		}
 	}
-	if err := store.Seal(config.StoreFile(f.config), cfg.CardPublicKey, secrets, seeds); err != nil {
+	if err := store.Seal(path, cfg.CardPublicKey, secrets, seeds); err != nil {
 		return err
 	}
 	if err := config.Rewrite(cfg, changes); err != nil {
 		return err
 	}
-	fmt.Printf("sealed %d preshared key(s) into %s\n", len(secrets), config.StoreFile(f.config))
+	fmt.Printf("sealed %d preshared key(s) into %s\n", len(changes), path)
 	return nil
+}
+
+// sealPlan lists the plaintext preshared keys under the name of their peer and
+// the lines to replace with the sealed marker.
+func sealPlan(cfg *config.Config) (map[string][32]byte, []config.Change) {
+	var (
+		secrets = map[string][32]byte{}
+		changes []config.Change
+		pending []config.Entry
+		peer    = -1
+	)
+	store := func(entries []config.Entry) {
+		if peer < 0 || len(entries) == 0 {
+			return
+		}
+		name := base64.StdEncoding.EncodeToString(cfg.Peers[peer].PublicKey[:])
+		for _, e := range entries {
+			raw, err := base64.StdEncoding.DecodeString(e.Value)
+			if err != nil || len(raw) != 32 {
+				continue
+			}
+			var psk [32]byte
+			copy(psk[:], raw)
+			secrets[name] = psk
+			changes = append(changes, config.Change{Line: e.Line, Value: config.SealedPSK})
+		}
+	}
+	for _, e := range cfg.Entries {
+		switch {
+		case e.Section != "Peer":
+		case e.Key == "PublicKey":
+			peer++
+			store(pending)
+			pending = nil
+		case e.Key == "PresharedKey" && e.Value != config.SealedPSK:
+			pending = append(pending, e)
+		}
+	}
+	store(pending)
+	return secrets, changes
 }
