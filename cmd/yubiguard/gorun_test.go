@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"paepcke.de/yubiguard/internal/version"
 )
 
 // go run paepcke.de/yubiguard/cmd/yubiguard@version builds what a module proxy
@@ -22,7 +24,7 @@ import (
 // way, so a build that only works after `make` fails here with the same error.
 func TestGoRunAtVersion(t *testing.T) {
 	t.Parallel()
-	const version = "v0.0.0-local"
+	const tag = "v0.0.0-local"
 
 	_, thisFile, _, _ := runtime.Caller(0)
 	root := filepath.Join(filepath.Dir(thisFile), "..", "..")
@@ -38,13 +40,13 @@ func TestGoRunAtVersion(t *testing.T) {
 	// The module cache is written read-only, so make it removable before the temp dir goes.
 	t.Cleanup(func() { writable(filepath.Join(dir, "cache")) })
 	proxy := filepath.Join(dir, "proxy")
-	if err := publish(root, proxy, version); err != nil {
+	if err := publish(root, proxy, tag); err != nil {
 		t.Fatal(err)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	run := exec.CommandContext(ctx, goTool, "run", "paepcke.de/yubiguard/cmd/yubiguard@"+version, "version")
+	run := exec.CommandContext(ctx, goTool, "run", "paepcke.de/yubiguard/cmd/yubiguard@"+tag, "version")
 	// A fresh module cache takes the dependencies from the cache of this machine.
 	run.Env = append(os.Environ(),
 		"GOFLAGS=",
@@ -59,10 +61,11 @@ func TestGoRunAtVersion(t *testing.T) {
 	run.Stderr = &errs
 	out, err := run.Output()
 	if err != nil {
-		t.Fatalf("go run paepcke.de/yubiguard/cmd/yubiguard@%s: %v\n%s", version, err, errs.Bytes())
+		t.Fatalf("go run paepcke.de/yubiguard/cmd/yubiguard@%s: %v\n%s", tag, err, errs.Bytes())
 	}
-	if got := string(out); got != "yubiguard dev\n" {
-		t.Errorf("output = %q, want %q", got, "yubiguard dev\n")
+	// Nothing passes -ldflags here, so the program prints its built-in release tag.
+	if got := string(out); got != "yubiguard "+version.Version+"\n" {
+		t.Errorf("output = %q, want %q", got, "yubiguard "+version.Version+"\n")
 	}
 }
 

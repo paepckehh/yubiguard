@@ -1,6 +1,7 @@
 PROJECT := yubiguard
-VERSION ?= $(shell git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0-dev)
-LDFLAGS := -X paepcke.de/yubiguard/internal/version.Version=$(VERSION)
+# Without a tag the build keeps the release tag in internal/version.
+VERSION ?= $(shell git describe --tags --abbrev=0 2>/dev/null)
+LDFLAGS := $(if $(VERSION),-X paepcke.de/yubiguard/internal/version.Version=$(VERSION))
 
 all: info build test
 

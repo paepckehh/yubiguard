@@ -70,6 +70,10 @@ Linux amd64 and Windows amd64/arm64 on ubuntu-24.04. Linux arm64 is built on
 ubuntu-24.04-arm and appended to the same release. Nothing in the build needs
 cgo: the card is reached through the local `pcscd` daemon.
 
+Every new release tag also goes into `internal/version/version.go`: a build
+without `-ldflags`, such as `go run ...@latest`, shows that value instead of the
+tag the linker would set.
+
 ## Tests
 
 - Every test and build must finish. Always pass `-timeout` to `go test`.
