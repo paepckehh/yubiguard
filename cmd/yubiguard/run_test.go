@@ -1,12 +1,31 @@
 package main
 
 import (
+	"bytes"
 	"encoding/base64"
+	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"paepcke.de/yubiguard/internal/config"
 	"paepcke.de/yubiguard/third_party/wireguard/device"
 )
+
+// A plaintext preshared key never reaches the device, so run must refuse it.
+func TestRunRefusesPlaintextPSK(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "wg0.conf")
+	body := "[Interface]\nPrivateKey = " + config.KeyRef([32]byte{1}) + "\n[Peer]\nPublicKey = " +
+		base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{2}, 32)) + "\nPresharedKey = " +
+		base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{3}, 32)) + "\n"
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := start([]string{"-config", path}); !errors.Is(err, errPlainPSK) {
+		t.Errorf("err = %v, want %v", err, errPlainPSK)
+	}
+}
 
 func TestApplySealed(t *testing.T) {
 	t.Parallel()

@@ -89,7 +89,7 @@ func TestRewrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	newRef := KeyRef([32]byte{9})
-	if err := Rewrite(cfg, []Change{{Line: cfg.Entries[0].Line, Value: newRef}}); err != nil {
+	if err := Rewrite(cfg, []Change{{Line: cfg.Find("Interface", "PrivateKey")[0].Line, Value: newRef}}); err != nil {
 		t.Fatal(err)
 	}
 	want := strings.Replace(body, keyRef(), newRef, 1)
@@ -126,6 +126,31 @@ func TestPlainPSKs(t *testing.T) {
 				t.Error("plain preshared key was not decoded")
 			}
 		})
+	}
+}
+
+// A PresharedKey line may come before the PublicKey of its peer.
+func TestParsePSKBeforePublicKey(t *testing.T) {
+	t.Parallel()
+	cfg, err := parseBody(t, "[Interface]\nPrivateKey = "+keyRef()+"\n[Peer]\nPresharedKey = "+SealedPSK+"\nPublicKey = "+peerKey()+"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Peers) != 1 || !cfg.Peers[0].SealedPSK {
+		t.Errorf("peers = %+v", cfg.Peers)
+	}
+	other := base64.StdEncoding.EncodeToString([]byte(strings.Repeat("z", 32)))
+	if cfg, err = parseBody(t, "[Interface]\nPrivateKey = "+keyRef()+"\n[Peer]\nPresharedKey = "+SealedPSK+"\nPublicKey = "+peerKey()+"\n"+
+		"[Peer]\nPresharedKey = "+peerKey()+"\nPublicKey = "+other+"\n"); err != nil {
+		t.Fatal(err)
+	}
+	want := device.NoisePublicKey{}
+	for i := range want {
+		want[i] = 'z'
+	}
+	if len(cfg.Peers) != 2 || !cfg.Peers[0].SealedPSK || cfg.Peers[1].SealedPSK || cfg.Peers[1].PublicKey != want ||
+		cfg.Peers[1].PlainPSK == (device.NoisePresharedKey{}) {
+		t.Errorf("peers = %+v", cfg.Peers)
 	}
 }
 

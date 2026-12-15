@@ -23,7 +23,7 @@ run: build
 # The newest tag must be the release tag that internal/version/version.go names
 # in the commit that tag points to, or that tag was cut without the bump.
 check:
-	gofmt -l .
+	@files=$$(gofmt -l .); test -z "$$files" || { echo "run gofmt on:" $$files; exit 1; }
 	go vet ./...
 	go mod tidy -diff
 	sh scripts/upstream.sh check

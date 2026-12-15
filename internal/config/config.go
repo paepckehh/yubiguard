@@ -44,7 +44,8 @@ func KeyRef(pub [32]byte) string {
 	return KeyRefPrefix + base64.StdEncoding.EncodeToString(pub[:])
 }
 
-// Entry is one key/value line of a config file, kept in file order.
+// Entry is one key/value line of a config file, kept in file order. A section
+// header is an entry with an empty Key.
 type Entry struct {
 	Section string
 	Key     string
@@ -117,6 +118,7 @@ func parse(path, data string, needKeyRef bool) (*Config, error) {
 			section, _ = strings.CutPrefix(line, "[")
 			section, _ = strings.CutSuffix(section, "]")
 			section = strings.TrimSpace(section)
+			cfg.Entries = append(cfg.Entries, Entry{Section: section, Line: lineNo})
 			continue
 		}
 		key, value, found := strings.Cut(line, "=")
@@ -145,6 +147,8 @@ func (cfg *Config) build() error {
 	var keyErr error
 	for _, e := range cfg.Entries {
 		switch {
+		case e.Key == "":
+			peer = nil
 		case e.Section == "Interface" && e.Key == "PrivateKey":
 			if err := cfg.setCardKey(e.Value); err != nil {
 				keyErr = fmt.Errorf("line %d: %w", e.Line, err)
@@ -160,23 +164,33 @@ func (cfg *Config) build() error {
 			}
 			cfg.MTU = mtu
 		case e.Section == "Peer" && e.Key == "PublicKey":
-			cfg.Peers = append(cfg.Peers, Peer{})
-			peer = &cfg.Peers[len(cfg.Peers)-1]
+			// A PresharedKey may come before the PublicKey of its peer, so the peer
+			// may exist already, without a key.
+			if peer == nil || peer.PublicKey != ([32]byte{}) {
+				cfg.Peers = append(cfg.Peers, Peer{})
+				peer = &cfg.Peers[len(cfg.Peers)-1]
+			}
 			if err := decodeKey((*[32]byte)(&peer.PublicKey), e.Value); err != nil {
 				return fmt.Errorf("line %d: %w", e.Line, err)
 			}
-		case e.Section != "Peer" || peer == nil:
+		case e.Section != "Peer" || peer == nil && e.Key != "PresharedKey":
 			continue
+		case e.Key == "PresharedKey":
+			// A PresharedKey may come before the PublicKey of its peer, so the peer
+			// is created early and the PublicKey fills it in.
+			if peer == nil {
+				cfg.Peers = append(cfg.Peers, Peer{})
+				peer = &cfg.Peers[len(cfg.Peers)-1]
+			}
+			if e.Value == SealedPSK {
+				peer.SealedPSK = true
+			} else if err := decodeKey((*[32]byte)(&peer.PlainPSK), e.Value); err != nil {
+				return fmt.Errorf("line %d: %w", e.Line, err)
+			}
 		case e.Key == "AllowedIPs":
 			peer.AllowedIPs = strings.Join(append(strings.Split(peer.AllowedIPs, ","), e.Value), ",")
 		case e.Key == "Endpoint":
 			peer.Endpoint = e.Value
-		case e.Key == "PresharedKey" && e.Value == SealedPSK:
-			peer.SealedPSK = true
-		case e.Key == "PresharedKey":
-			if err := decodeKey((*[32]byte)(&peer.PlainPSK), e.Value); err != nil {
-				return fmt.Errorf("line %d: %w", e.Line, err)
-			}
 		}
 	}
 	if len(cfg.Peers) == 0 {

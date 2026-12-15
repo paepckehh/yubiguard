@@ -54,3 +54,17 @@ func TestSealPlanPSKBeforePublicKey(t *testing.T) {
 		t.Errorf("secrets = %x, changes = %+v", secrets, changes)
 	}
 }
+
+// A PresharedKey that ends a peer belongs to that peer, not to the next one.
+func TestSealPlanPSKBeforeNextPeer(t *testing.T) {
+	t.Parallel()
+	cfg := sealConfig(t, "[Peer]\nPublicKey = "+keyLine(1)+"\nAllowedIPs = 10.0.0.0/24\nPresharedKey = "+keyLine(5)+"\n"+
+		"[Peer]\nPublicKey = "+keyLine(2)+"\nAllowedIPs = 10.0.1.0/24\n")
+	secrets, changes := sealPlan(cfg)
+	if secrets[nameOf([32]byte{1})] != ([32]byte{5}) || secrets[nameOf([32]byte{2})] != ([32]byte{}) {
+		t.Errorf("secrets = %x", secrets)
+	}
+	if len(changes) != 1 || changes[0].Line != 6 {
+		t.Errorf("changes = %+v, want only line 6", changes)
+	}
+}

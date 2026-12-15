@@ -94,6 +94,9 @@ func sealPlan(cfg *config.Config) (map[string][32]byte, []config.Change) {
 	for _, e := range cfg.Entries {
 		switch {
 		case e.Section != "Peer":
+		case e.Key == "": // a new [Peer] section, so a pending key belongs to the peer before it
+			store(pending)
+			pending = nil
 		case e.Key == "PublicKey":
 			peer++
 			store(pending)

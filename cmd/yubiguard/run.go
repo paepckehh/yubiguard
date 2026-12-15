@@ -17,6 +17,10 @@ import (
 	"paepcke.de/yubiguard/internal/yubikey"
 )
 
+// errPlainPSK stops a run whose config holds a plaintext preshared key. Only the
+// sealed store hands a preshared key to the device.
+var errPlainPSK = errors.New("the config holds a plaintext preshared key, run seal first")
+
 // start brings the tunnel up and waits until the program is interrupted.
 func start(args []string) error {
 	f, err := parse("run", args)
@@ -27,6 +31,9 @@ func start(args []string) error {
 	cfg, err := config.Parse(f.config)
 	if err != nil {
 		return err
+	}
+	if len(cfg.PlainPSKs()) > 0 {
+		return errPlainPSK
 	}
 	info, err := chooseCard(cfg.CardPublicKey, os.Stdin)
 	if err != nil {
