@@ -68,10 +68,9 @@ jobs:
           VERSION: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          make vendor
           name="yubiguard_${VERSION#v}_linux_arm64"
           mkdir -p "dist/${name}"
-          go build -mod=vendor -trimpath \
+          go build -trimpath \
             -ldflags "-s -w -X paepcke.de/yubiguard/internal/version.Version=${VERSION}" \
             -o "dist/${name}/yubiguard" ./cmd/yubiguard
           cp README.md "dist/${name}/"

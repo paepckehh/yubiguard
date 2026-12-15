@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"golang.zx2c4.com/wireguard/device"
+	"paepcke.de/yubiguard/third_party/wireguard/device"
 )
 
 var cardKey = [32]byte{1, 2, 3, 4, 5}

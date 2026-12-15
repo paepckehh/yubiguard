@@ -135,8 +135,9 @@ graph LR
   an X25519 key that never leaves it. One touch derives the WireGuard key from it,
   and the key lives only in the memory of the running tunnel. `yubiguard` hands
   it to `wireguard-go` through one small patch.
-- **One patch, nothing copied.** `patches/` holds a single diff of a few dozen lines.
-  `make` applies it to the upstream library at build time.
+- **Upstream plus one patch, kept in the repository.** `third_party/wireguard` is
+  the pinned upstream commit with a single diff of a few dozen lines applied.
+  It is part of the repository, so `go run` needs no build step.
 - **`wg.conf` stays yours.** Only the `PrivateKey` value is replaced by a visible
   reference. Stock `wg` tools reject the file instead of connecting with a wrong key.
 
@@ -149,19 +150,26 @@ internal/yubikey/  PIV X25519 key on the card: one touch unlocks the session key
 internal/store/    ML-KEM-768 sealed store, sphincs signature
 internal/tunnel/   TUN device, addresses, routes, DNS
 internal/version/  version string shown at start-up
-patches/           the single patch applied to upstream at build time
+third_party/wireguard/   upstream wireguard-go at the pinned commit, plus the one patch
+patches/           that patch, the record of every change to upstream
+scripts/           rebuilds third_party/wireguard from upstream and the patch
 ```
 
 ```bash
-make          # patch upstream, build, test
-make check    # gofmt · go vet · go mod tidy -diff
+make          # build, test
+make check    # gofmt · go vet · go mod tidy -diff · upstream copy unchanged
 make race     # the suite under the race detector
 ```
 
-Plain `go run paepcke.de/yubiguard/cmd/yubiguard` and `go test` work too, but only
-after `make vendor` has put the patched library into `vendor/` once (a fresh clone
-or `make clean` removes it). Without it the build fails with
-`SetExternalStaticKey undefined`.
+The program also runs straight from a clone, with no build step:
+
+```bash
+go run paepcke.de/yubiguard/cmd/yubiguard        # from a clone
+```
+
+It needs nothing beyond the module itself: no vendor directory and no `make`
+step. A test in `cmd/yubiguard` checks the `@latest` form against a local module
+proxy, so this cannot break silently.
 
 ## ⚠️ Honest limits
 
@@ -183,7 +191,8 @@ or `make clean` removes it). Without it the build fails with
 
 ## 📄 License
 
-Bundled dependencies keep their licenses: `wireguard-go` (MIT), `pcscid`
+Bundled dependencies keep their licenses: `wireguard-go` (MIT, its license is in
+`third_party/wireguard`), `pcscid`
 (MIT), `netlink` (Apache-2.0), `sphincs` (BSD-3-Clause).
 
 ---

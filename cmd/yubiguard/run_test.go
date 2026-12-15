@@ -4,8 +4,8 @@ import (
 	"encoding/base64"
 	"testing"
 
-	"golang.zx2c4.com/wireguard/device"
 	"paepcke.de/yubiguard/internal/config"
+	"paepcke.de/yubiguard/third_party/wireguard/device"
 )
 
 func TestApplySealed(t *testing.T) {

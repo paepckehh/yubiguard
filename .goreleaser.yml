@@ -4,17 +4,12 @@ version: 2
 
 project_name: yubiguard
 
-before:
-  hooks:
-    - make vendor
-
 builds:
   - id: linux
     main: ./cmd/yubiguard
     binary: yubiguard
     flags:
       - -trimpath
-      - -mod=vendor
     env:
       - CGO_ENABLED=0
     goos:
@@ -30,7 +25,6 @@ builds:
     binary: yubiguard
     flags:
       - -trimpath
-      - -mod=vendor
     env:
       - CGO_ENABLED=0
     goos:

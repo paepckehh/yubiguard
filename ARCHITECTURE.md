@@ -60,8 +60,9 @@
 | # | Goal | How it is met |
 | --- | --- | --- |
 | 1 | 100% compatible with a stock Linux WireGuard server | Upstream `golang.zx2c4.com/wireguard` builds every handshake and data packet. No protocol byte is changed. |
-| 2 | Import upstream modules wherever possible | `device`, `conn` and `tun` are imported unchanged. |
-| 3 | Clone upstream only when there is no other way | One patch file of a few dozen lines adds a hook for the private key. Nothing else is copied. |
+| 2 | Import upstream modules wherever possible | Every dependency but the one patch is imported unchanged. |
+| 3 | Carry upstream only where a patch leaves no other way | One patch file of a few dozen lines adds a hook for the private key. Its result lives in `third_party/wireguard`. |
+| 8 | Run from the repository alone, with no build step | `go run paepcke.de/yubiguard/cmd/yubiguard@latest` builds exactly what the module proxy serves. Everything it needs is committed. |
 | 4 | Private key derived from the YubiKey, never written to disk | The card holds an X25519 key that never leaves it. One touch per session derives the interface key from it. The key lives only in the memory of the running tunnel. |
 | 5 | Post-quantum storage | Hybrid ML-KEM-768 and AES-256-GCM for secrets that must exist off the card, `paepcke.de/sphincs` for integrity. |
 | 6 | `wg.conf` stays backward compatible | Only the `PrivateKey` value is replaced by a visible reference. |
@@ -79,7 +80,7 @@ flowchart LR
     C[wg0.conf<br/>card reference] --> R[yubiguard run]
     S --> R
     R --> T[TUN device]
-    T --> W[wireguard-go<br/>upstream, unmodified]
+    T --> W[wireguard-go<br/>upstream plus one patch]
     W -->|standard WireGuard UDP| V[Stock WireGuard server]
     R -.->|applies| N[addresses, routes, DNS]
     style S stroke:#4ade80,stroke-width:2px
@@ -90,8 +91,10 @@ flowchart LR
 - **The key never touches disk.** The YubiKey 5 NFC with firmware 5.7 or later
   holds an X25519 key in PIV slot `9d`. One touch derives the WireGuard key from
   it, and the key lives only in the memory of the running tunnel.
-- **One patch, nothing copied.** `patches/` holds a single diff of a few dozen
-  lines. `make` applies it to the upstream library at build time.
+- **Upstream plus one patch, kept in the repository.** `patches/` holds a single
+  diff of a few dozen lines. `third_party/wireguard` is the upstream library with
+  that patch applied, committed so that a build from a module proxy needs no
+  build step.
 - **`wg.conf` stays yours.** Only the `PrivateKey` value is replaced by a visible
   reference. Stock `wg` tools reject the file instead of connecting with a wrong
   key.
@@ -258,7 +261,7 @@ kernel refuses, `run` prints a warning and continues.
 | --- | --- |
 | Pass a key derived from the card with `IpcSet` | Rejected. Upstream would hold a copy of the key that this program cannot lock or clear. |
 | `go:linkname` into unexported functions | Rejected. Fragile and breaks on every upstream change. |
-| Small upstream patch, applied at build time | Chosen. The key stays in a buffer that this program keeps in RAM and clears when the tunnel stops. |
+| Small upstream patch, kept in the repository | Chosen. The key stays in a buffer that this program keeps in RAM and clears when the tunnel stops. |
 
 Upstream holds the private key as a plain 32-byte array and calls its
 Diffie-Hellman method at four places. The patch routes that call to the session
@@ -315,7 +318,7 @@ static Diffie-Hellman step.
 
 ```mermaid
 flowchart LR
-    P[patches/wireguard-go-static-key-dh.patch] --> V[vendor/golang.zx2c4.com/wireguard]
+    P[patches/wireguard-go-static-key-dh.patch] --> V[third_party/wireguard<br/>upstream plus the patch]
     V --> B[go build]
     B --> Y[yubiguard binary]
     Y --> D[Device.SetExternalStaticKey]
@@ -330,22 +333,26 @@ Diffie-Hellman call sites call it instead of the device's own key field. That
 keeps the interface key out of upstream and in a buffer that this program locks
 and clears.
 
+A build from a module proxy, such as `go run paepcke.de/yubiguard/cmd/yubiguard@latest`,
+builds only what the module itself contains. It ignores a `vendor/` directory and
+rejects a `replace` directive, so the patched library has to be part of the module.
+`third_party/wireguard` is exactly that.
+
 ```mermaid
 flowchart TD
-    A[make] --> B[go mod vendor<br/>pinned upstream commit]
-    B --> C[patch -p1<br/>one small diff]
-    C --> D[go build<br/>version from git tag]
-    D --> E[go test -timeout 120s]
-    E --> F[yubiguard binary]
-    F --> G[vendor is a build artifact, not committed]
+    U[upstream commit<br/>pinned in scripts/upstream.sh] --> G[scripts/upstream.sh gen]
+    P[patches/wireguard-go-static-key-dh.patch] --> G
+    G --> T[third_party/wireguard<br/>committed]
+    T --> B[go build<br/>go run at latest]
+    B --> Y[yubiguard binary]
 ```
 
-1. `go mod vendor` fetches the pinned upstream commit.
-2. `patch` applies `patches/wireguard-go-static-key-dh.patch`.
-3. The `vendor` directory is a build artifact. It is not committed.
+1. `scripts/upstream.sh gen` downloads the pinned upstream commit.
+2. It applies `patches/wireguard-go-static-key-dh.patch`, drops the upstream tests
+   and rewrites every import path to this module.
+3. The result is committed. `make check` rebuilds it and fails when the two differ.
 
-If upstream accepts the patch, the patch file is deleted and nothing else
-changes.
+If upstream accepts the patch, the patch file is deleted and the copy goes away.
 
 ## 🧾 Config format
 
@@ -487,7 +494,9 @@ internal/yubikey/    PIV X25519 key: generate on card, key exchange on card
 internal/store/      ML-KEM-768 sealed store, sphincs signature
 internal/tunnel/     TUN device, addresses, routes, DNS, upstream device
 internal/version/    version string shown at start-up
-patches/             the single patch applied to upstream at build time
+third_party/wireguard/   upstream library at the pinned commit, plus the one patch
+patches/             the single patch, the record of every change to upstream
+scripts/             rebuilds the copy from upstream and the patch
 ```
 
 ```mermaid
@@ -501,11 +510,11 @@ flowchart TD
     TN --> YK
     ST --> SP[paepcke.de/sphincs]
     ST --> MK[ML-KEM-768 from the standard library]
-    TN --> WG[golang.zx2c4.com/wireguard]
+    TN --> WG[third_party/wireguard<br/>upstream plus one patch]
     TN --> NL[github.com/vishvananda/netlink on Linux]
 ```
 
-Dependencies: `golang.zx2c4.com/wireguard`, `paepcke.de/pcscid`,
+Dependencies: upstream `wireguard-go` in `third_party/wireguard`, `paepcke.de/pcscid`,
 `paepcke.de/sphincs`, `github.com/vishvananda/netlink`, `golang.org/x/term`.
 
 ## 🌍 Platform support
@@ -549,8 +558,8 @@ flowchart LR
 | Handshake | Two upstream devices talk through the session key, in both directions, with the card used once |
 
 ```bash
-make          # patch upstream, build, test
-make check    # gofmt, go vet, go mod tidy -diff
+make          # build, test
+make check    # gofmt, go vet, go mod tidy -diff, upstream copy unchanged
 make race     # the suite under the race detector
 make cross    # Windows build from any machine
 ```

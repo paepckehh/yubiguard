@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"golang.zx2c4.com/wireguard/conn/bindtest"
-	"golang.zx2c4.com/wireguard/device"
-	"golang.zx2c4.com/wireguard/tun/tuntest"
+	"paepcke.de/yubiguard/third_party/wireguard/conn/bindtest"
+	"paepcke.de/yubiguard/third_party/wireguard/device"
+	"paepcke.de/yubiguard/third_party/wireguard/tun/tuntest"
 
 	"paepcke.de/yubiguard/internal/yubikey"
 )

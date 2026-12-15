@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"golang.zx2c4.com/wireguard/device"
+	"paepcke.de/yubiguard/third_party/wireguard/device"
 
 	"paepcke.de/yubiguard/internal/config"
 	"paepcke.de/yubiguard/internal/store"

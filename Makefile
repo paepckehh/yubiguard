@@ -1,22 +1,19 @@
 PROJECT := yubiguard
 VERSION ?= $(shell git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0-dev)
 LDFLAGS := -X paepcke.de/yubiguard/internal/version.Version=$(VERSION)
-PATCH := patches/wireguard-go-static-key-dh.patch
-VENDORED := vendor/golang.zx2c4.com/wireguard
 
-all: info vendor build test
+all: info build test
 
 info:
 	@echo "$(PROJECT) $(VERSION)"
 
-# Fetches the pinned upstream wireguard-go commit and applies the one patch that
-# lets the static key live on a hardware token. vendor/ is a build artifact and is
-# not committed; the patch fails the build when it no longer applies cleanly.
+# third_party/wireguard is the pinned upstream commit plus the one patch that lets
+# the static key live on a hardware token. scripts/upstream.sh rebuilds it. It is
+# committed, so `go run paepcke.de/yubiguard/cmd/yubiguard@latest` needs no build step.
 vendor:
 	go mod vendor
-	patch -p1 -d $(VENDORED) < $(PATCH)
 
-build: vendor
+build:
 	go build -trimpath -ldflags "$(LDFLAGS)" -o ./$(PROJECT) ./cmd/$(PROJECT)
 
 run: build
@@ -24,19 +21,24 @@ run: build
 
 check:
 	gofmt -l .
-	go vet -mod=vendor ./...
+	go vet ./...
 	go mod tidy -diff
+	sh scripts/upstream.sh check
 
 # parallel, with a hard timeout so nothing runs forever
-test: vendor
-	go test -mod=vendor -count=1 -timeout 120s -parallel $$(nproc) -p $$(nproc) ./...
+test:
+	go test -count=1 -timeout 120s -parallel $$(nproc) -p $$(nproc) ./...
 
-race: vendor
-	go test -mod=vendor -race -count=1 -timeout 300s -parallel $$(nproc) -p $$(nproc) ./...
+race:
+	go test -race -count=1 -timeout 300s -parallel $$(nproc) -p $$(nproc) ./...
 
 # Nothing needs cgo, so every platform builds from any machine.
-cross: vendor
-	for os in windows darwin freebsd; do GOOS=$$os GOARCH=amd64 CGO_ENABLED=0 go build -mod=vendor -o /dev/null ./cmd/$(PROJECT) || exit 1; done
+cross:
+	for os in windows darwin freebsd; do GOOS=$$os GOARCH=amd64 CGO_ENABLED=0 go build -o /dev/null ./cmd/$(PROJECT) || exit 1; done
+
+# Rewrites third_party/wireguard from upstream and the patch, for a new upstream commit.
+upstream:
+	sh scripts/upstream.sh gen
 
 update:
 	git pull
@@ -52,8 +54,7 @@ clean:
 deps:
 	rm -rf go.mod go.sum
 	go mod init paepcke.de/$(PROJECT)
-	go get golang.zx2c4.com/wireguard paepcke.de/pcscid paepcke.de/sphincs \
-		github.com/vishvananda/netlink golang.org/x/term
+	go get paepcke.de/pcscid paepcke.de/sphincs github.com/vishvananda/netlink golang.org/x/term
 	go mod tidy
 
-.PHONY: all info vendor build run check test race cross update cloc clean deps
+.PHONY: all info vendor build run check test race cross upstream update cloc clean deps

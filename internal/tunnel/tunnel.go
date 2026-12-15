@@ -11,9 +11,9 @@ import (
 	"strings"
 	"sync"
 
-	"golang.zx2c4.com/wireguard/conn"
-	"golang.zx2c4.com/wireguard/device"
-	"golang.zx2c4.com/wireguard/tun"
+	"paepcke.de/yubiguard/third_party/wireguard/conn"
+	"paepcke.de/yubiguard/third_party/wireguard/device"
+	"paepcke.de/yubiguard/third_party/wireguard/tun"
 
 	"paepcke.de/yubiguard/internal/config"
 	"paepcke.de/yubiguard/internal/yubikey"

@@ -14,7 +14,7 @@ import (
 	"strconv"
 	"strings"
 
-	"golang.zx2c4.com/wireguard/device"
+	"paepcke.de/yubiguard/third_party/wireguard/device"
 )
 
 // KeyRefPrefix starts every interface private key that lives on a YubiKey. The
