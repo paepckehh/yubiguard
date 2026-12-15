@@ -158,6 +158,11 @@ make check    # gofmt · go vet · go mod tidy -diff
 make race     # the suite under the race detector
 ```
 
+Plain `go run paepcke.de/yubiguard/cmd/yubiguard` and `go test` work too, but only
+after `make vendor` has put the patched library into `vendor/` once (a fresh clone
+or `make clean` removes it). Without it the build fails with
+`SetExternalStaticKey undefined`.
+
 ## ⚠️ Honest limits
 
 - **The key is in memory while the tunnel runs.** One touch starts a session. Anything
