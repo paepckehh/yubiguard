@@ -559,7 +559,7 @@ flowchart LR
 
 ```bash
 make          # build, test
-make check    # gofmt, go vet, go mod tidy -diff, upstream copy unchanged
+make check    # gofmt, go vet, go mod tidy -diff, upstream copy unchanged, release tag in version.go
 make race     # the suite under the race detector
 make cross    # Windows build from any machine
 ```

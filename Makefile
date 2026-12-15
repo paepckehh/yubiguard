@@ -20,11 +20,16 @@ build:
 run: build
 	sudo ./$(PROJECT) run -config wg0.conf
 
+# The newest tag must be the release tag that internal/version/version.go names
+# in the commit that tag points to, or that tag was cut without the bump.
 check:
 	gofmt -l .
 	go vet ./...
 	go mod tidy -diff
 	sh scripts/upstream.sh check
+	@tag=$$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null) && \
+		git show "$$tag:internal/version/version.go" | grep -qF "var Version = \"$$tag\"" || \
+		{ echo "internal/version/version.go does not name $$tag in the commit that tag points to" >&2; exit 1; }
 
 # parallel, with a hard timeout so nothing runs forever
 test:

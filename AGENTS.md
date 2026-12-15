@@ -56,7 +56,7 @@ Build and test go through `make`:
 ```
 go run paepcke.de/yubiguard/cmd/yubiguard@latest   # the supported way to run it
 make            # build, test
-make check      # gofmt, go vet, go mod tidy -diff, upstream copy unchanged
+make check      # gofmt, go vet, go mod tidy -diff, upstream copy unchanged, release tag in version.go
 make race       # tests under the race detector (needs cgo)
 make cross      # darwin, windows, freebsd builds
 ```
@@ -70,9 +70,18 @@ Linux amd64 and Windows amd64/arm64 on ubuntu-24.04. Linux arm64 is built on
 ubuntu-24.04-arm and appended to the same release. Nothing in the build needs
 cgo: the card is reached through the local `pcscd` daemon.
 
-Every new release tag also goes into `internal/version/version.go`: a build
-without `-ldflags`, such as `go run ...@latest`, shows that value instead of the
-tag the linker would set.
+Every new release tag also goes into `internal/version/version.go`, in the same commit
+that the tag points to: a build without `-ldflags`, such as `go run ...@latest`, shows
+that value instead of the tag the linker would set. Never cut a tag alone. `make check`
+fails when the newest tag is not the release tag of its own commit, so it goes green
+only after the tag of the new release exists.
+
+```
+edit internal/version/version.go to the new tag   # then commit it
+git tag v0.2.17                                 # on the commit that has the bump
+make check                                     # green only once the tag exists
+git push origin main v0.2.17
+```
 
 ## Tests
 
