@@ -27,6 +27,15 @@ Derived from a key on the YubiKey. Unlocked with one touch. Kept in memory only.
 
 ---
 
+> [!WARNING]
+> **Evaluation / beta — internal test lab only.** This project is actively in
+> development and is **not** ready for stable public use. The library API and
+> configuration file format are **not stable** and may change without notice.
+> API and configuration stability freeze for a public stable release is planned
+> for **mid-March 2027**.
+
+---
+
 > [!TIP]
 > **TL;DR** — `yubiguard enroll -config wg0.conf` (touch the key twice) → add the printed
 > public key on your server → `sudo yubiguard run -config wg0.conf` (touch the key once).
@@ -41,6 +50,10 @@ library. Your server does not change. Your protocol does not change.
 What changes is where the private key lives. A normal client keeps it in a config
 file. Here it is derived from a key inside the YubiKey and exists only in the
 memory of a running tunnel. One touch starts a session. Nothing is written to disk.
+
+**Project goal:** (a) provide a functional, production-ready, cross-platform secure
+WireGuard client with a minimal change diff against upstream, and (b) once the
+project succeeds, pursue upstream API support.
 
 <table>
 <tr>
